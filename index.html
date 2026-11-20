@@ -124,6 +124,13 @@ input,select,textarea{width:100%;border:1px solid var(--border);border-radius:9p
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .toast.show{opacity:1}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.history-entry{grid-template-columns:1fr;gap:5px}}
+
+.slot.departing{outline:3px solid #d69b25;position:relative}
+.departing-label{display:block;font-size:10px;font-weight:900;color:#875c00;background:#fff0c9;border-radius:6px;padding:4px}
+.slot[draggable="true"]{cursor:grab}
+.slot.dragging{opacity:.45}
+.slot.drop-target{outline:3px dashed var(--accent)}
+@media(max-width:700px){.request-grid{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
@@ -140,7 +147,7 @@ input,select,textarea{width:100%;border:1px solid var(--border);border-radius:9p
 </header>
 
 <main>
-  <div class="topline">
+  <div class="topline" id="mapTopline">
     <div><h2>Gleisübersicht</h2></div>
     <div class="actions">
       <button id="exportBtn">↓ Belegung exportieren</button>
@@ -149,14 +156,14 @@ input,select,textarea{width:100%;border:1px solid var(--border);border-radius:9p
     </div>
   </div>
 
-  <section class="stats">
+  <section class="stats" id="mapStats">
     <div class="stat"><div class="stat-label">Abstellplätze gesamt</div><div class="stat-value" id="total">25</div><div class="stat-foot">über alle Gleise</div></div>
     <div class="stat"><div class="stat-label">Belegt</div><div class="stat-value" id="occupied">0</div><div class="stat-foot" id="occupiedFoot">0 % Auslastung</div></div>
     <div class="stat"><div class="stat-label">Frei</div><div class="stat-value" id="free">25</div><div class="stat-foot">sofort verfügbar</div></div>
     <div class="stat"><div class="stat-label">Reserviert / gesperrt</div><div class="stat-value" id="other">0</div><div class="stat-foot">nicht regulär verfügbar</div></div>
   </section>
 
-  <div class="legend">
+  <div class="legend" id="mapLegend">
     <span><i class="swatch" style="background:#35a66b"></i>Frei</span>
     <span><i class="swatch" style="background:#368ed0"></i>Belegt</span>
     <span><i class="swatch" style="background:#d8a22d"></i>Reserviert</span>
@@ -169,14 +176,29 @@ input,select,textarea{width:100%;border:1px solid var(--border);border-radius:9p
       <span id="dispoPresenceBadge" class="pill"><span class="dot"></span>Lokdispo-Status wird geladen</span>
     </div>
     <div id="dispoContacts" class="muted" style="margin-bottom:12px"></div>
-    <div class="field"><label for="requestLoco">TFZ-NUMMER</label><input id="requestLoco" inputmode="numeric" maxlength="7" placeholder="123 456"></div>
-    <div class="field"><label for="requestDuty">FAHRLEISTUNG</label><input id="requestDuty" placeholder="z. B. Lrf E3, Lrf A1, Lrf RMIH, Lrf GWI"></div>
-    <button class="primary" id="sendRequestBtn">Abstellanfrage senden</button>
-    <div id="myRequestStatus" class="muted" style="margin-top:10px"></div><button id="cancelMyRequestBtn" class="danger" style="display:none;margin-top:8px">Abstellanfrage zurückziehen</button>
+    <div class="request-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px">
+      <div>
+        <strong>Tfz-Abstellanfrage</strong>
+        <div class="field"><label for="requestLoco">TFZ-NUMMER</label><input id="requestLoco" inputmode="numeric" maxlength="7" placeholder="123 456"></div>
+        <div class="field"><label for="requestDuty">FAHRLEISTUNG</label><input id="requestDuty" placeholder="z. B. Lrf E3, Lrf A1, Lrf RMIH, Lrf GWI"></div>
+        <button class="primary" id="sendRequestBtn">Abstellanfrage senden</button>
+        <div id="myRequestStatus" class="muted" style="margin-top:10px"></div><button id="cancelMyRequestBtn" class="danger" style="display:none;margin-top:8px">Abstellanfrage zurückziehen</button>
+      </div>
+      <div>
+        <strong>Tfz-Ausgabe anfragen</strong>
+        <div class="field"><label for="issueDuty">SCHICHTNUMMER / SCHICHTBEZEICHNUNG</label><input id="issueDuty" placeholder="z. B. Lrf E1, Lrf RMG2" maxlength="80"></div>
+        <div class="field"><label for="issueStart">DIENSTBEGINN</label><input id="issueStart" type="time"></div>
+        <button class="primary" id="sendIssueBtn">Tfz-Ausgabe anfragen</button>
+        <div id="myIssueStatus" class="muted" style="margin-top:10px"></div>
+      </div>
+    </div>
   </div>
   <div id="dispoPanel" class="panel" style="display:none;margin-bottom:16px">
     <div class="section-heading"><div><strong>Dispo – eingehende Abstellanfragen</strong><div class="muted">Anfragen bearbeiten, stummschalten oder löschen</div></div><button id="dispoLogoutBtn">Abmelden</button></div>
-    <div id="dispoRequests" class="history-list"><div class="empty-history">Noch keine offenen Anfragen.</div></div>
+    <div id="dispoRequests" class="history-list"><div class="empty-history">Noch keine offenen Abstellanfragen.</div></div>
+    <div class="section-heading" style="margin-top:20px"><div><strong>Offene Tfz-Ausgabeanfragen</strong><div class="muted">Schicht und Dienstbeginn disponieren</div></div></div>
+    <div id="dispoIssueRequests" class="history-list"><div class="empty-history">Noch keine offenen Tfz-Ausgabeanfragen.</div></div>
+    <div id="activeDepartures" class="history-list" style="margin-top:12px"></div>
   </div>
   <div class="track-list" id="tracks"></div>
 
@@ -301,10 +323,11 @@ function render(){
   document.getElementById('other').textContent=other;
 
   const regular=(s,ti,si)=>`
-    <button class="slot ${s.status}" ${s.fixed?'disabled':''} data-track="${ti}" data-slot="${si}">
+    <button class="slot ${s.status} ${s.departure_until?'departing':''}" ${s.fixed?'disabled':''} data-track="${ti}" data-slot="${si}" ${dispoSession&&s.status==='occupied'?'draggable="true"':''}>
       <div class="slot-top"><strong>${esc(s.id)}</strong><span>↗</span></div>
       ${s.urgent?'<span class="urgent-flag" title="Dringend" aria-label="Dringend"></span>':''}
       <div class="slot-status">${labels[s.status]}</div>
+      ${s.departure_until?'<span class="departing-label">LOK RÜCKT AUS · 5 MIN.</span>':''}
       <div class="loco">${esc(s.loco||'-')}</div>
       ${s.note?`<div class="slot-note">${esc(s.note)}</div>`:''}
       <div class="slot-action">${s.fixed?'Festes Element':'Klicken zum Bearbeiten'}</div>
@@ -335,7 +358,32 @@ function render(){
 
   document.getElementById('tracks').innerHTML=tracks.map(diagram).join('');
   document.querySelectorAll('.slot:not(:disabled)').forEach(button=>{
-    button.addEventListener('click',()=>openEditor(+button.dataset.track,+button.dataset.slot));
+    button.addEventListener('click',()=>{if(!button.dataset.dragged)openEditor(+button.dataset.track,+button.dataset.slot);button.dataset.dragged='';});
+    if(dispoSession){
+      button.addEventListener('dragstart',e=>{
+        const s=tracks[+button.dataset.track].slots[+button.dataset.slot];
+        if(s.status!=='occupied'){e.preventDefault();return;}
+        e.dataTransfer.setData('text/plain',s.id);button.classList.add('dragging');
+      });
+      button.addEventListener('dragend',()=>button.classList.remove('dragging'));
+      button.addEventListener('dragover',e=>{
+        const target=tracks[+button.dataset.track].slots[+button.dataset.slot];
+        if(target.status==='free'&&!target.fixed){e.preventDefault();button.classList.add('drop-target');}
+      });
+      button.addEventListener('dragleave',()=>button.classList.remove('drop-target'));
+      button.addEventListener('drop',async e=>{
+        e.preventDefault();button.classList.remove('drop-target');
+        const from=e.dataTransfer.getData('text/plain');
+        const target=tracks[+button.dataset.track].slots[+button.dataset.slot];
+        if(!from||target.status!=='free'||target.fixed)return;
+        const source=tracks.flatMap(t=>t.slots).find(s=>s.id===from);
+        if(!source||source.status!=='occupied'||source.id===target.id)return;
+        if(!confirm(`Tfz ${source.loco} von ${source.id} nach ${target.id} verschieben?`))return;
+        const {error}=await supabaseClient.rpc('vtfz_move_slot_v2',{p_token:dispoSession,p_from_slot_id:source.id,p_to_slot_id:target.id});
+        if(error){toast('Verschieben fehlgeschlagen: '+error.message);return;}
+        button.dataset.dragged='1';toast('Tfz erfolgreich verschoben.');await supaLoad();
+      });
+    }
   });
 }
 
@@ -904,17 +952,120 @@ async function refreshDispoContacts(){
     box.textContent='Aktuell ist keine Disposition angemeldet.';
   }
 }
+
+let myIssueRequestId=localStorage.getItem('vtfz_my_issue_request')||'';
+let myIssueRequestToken=localStorage.getItem('vtfz_my_issue_token')||'';
+
+async function sendIssueRequest(){
+  const duty=document.getElementById('issueDuty').value.trim();
+  const start=document.getElementById('issueStart').value;
+  if(!duty){toast('Bitte Schichtnummer oder Schichtbezeichnung eintragen.');return;}
+  if(!start){toast('Bitte Uhrzeit des Dienstbeginns angeben.');return;}
+  const {data,error}=await supabaseClient.rpc('vtfz_create_issue_request',{p_duty:duty,p_start_time:start});
+  if(error||!data){toast('Tfz-Ausgabeanfrage konnte nicht gesendet werden.');console.error(error);return;}
+  const result=typeof data==='string'?JSON.parse(data):data;
+  myIssueRequestId=result.request_id;myIssueRequestToken=result.employee_token;
+  localStorage.setItem('vtfz_my_issue_request',myIssueRequestId);
+  localStorage.setItem('vtfz_my_issue_token',myIssueRequestToken);
+  document.getElementById('issueDuty').value='';
+  document.getElementById('issueStart').value='';
+  document.getElementById('myIssueStatus').textContent='Tfz-Ausgabe angefragt. Die Disposition wird Tfz und Standort zurückmelden.';
+  toast('Tfz-Ausgabeanfrage gesendet.');
+}
+async function refreshMyIssueRequest(){
+  if(!myIssueRequestId||!myIssueRequestToken)return;
+  const {data,error}=await supabaseClient.rpc('vtfz_get_issue_status',{p_request_id:myIssueRequestId,p_employee_token:myIssueRequestToken});
+  if(error||!data)return;
+  const r=Array.isArray(data)?data[0]:data;if(!r)return;
+  const el=document.getElementById('myIssueStatus');
+  if(r.status==='assigned'||r.status==='departing'){
+    el.textContent=`Tfz ${r.loco} · Standort ${r.assigned_place} · Schicht ${r.duty} · Dienstbeginn ${r.start_time} Uhr`+(r.status==='departing'?' · Lok rückt aus (5 Minuten)':'');
+  }else if(r.status==='completed'){
+    el.textContent=`Tfz ${r.loco} wurde für ${r.duty} ausgegeben. Standort: ${r.assigned_place}.`;
+  }else if(r.status==='cancelled'){
+    el.textContent='Tfz-Ausgabeanfrage wurde durch die Disposition abgebrochen.';
+    localStorage.removeItem('vtfz_my_issue_request');localStorage.removeItem('vtfz_my_issue_token');
+    myIssueRequestId='';myIssueRequestToken='';
+  }else{
+    el.textContent=`Tfz-Ausgabeanfrage für ${r.duty} (${r.start_time} Uhr) ist bei der Disposition eingegangen.`;
+  }
+}
+async function refreshDispoIssueRequests(){
+  if(!dispoSession)return;
+  const {data,error}=await supabaseClient.rpc('vtfz_list_issue_requests',{p_token:dispoSession});
+  if(error){console.error(error);return;}
+  const box=document.getElementById('dispoIssueRequests');
+  const rows=data||[];
+  box.innerHTML=rows.length?rows.map(r=>`<div class="history-entry"><div><strong>Schicht ${esc(r.duty)}</strong><div class="history-time">Dienstbeginn ${esc(r.start_time)} Uhr · ${new Date(r.created_at).toLocaleString('de-DE')}</div></div><div class="right-actions"><button data-issue-assign="${r.id}">Tfz disponieren</button><button class="danger" data-issue-delete="${r.id}">Anfrage abbrechen</button></div></div>`).join(''):'<div class="empty-history">Noch keine offenen Tfz-Ausgabeanfragen.</div>';
+  box.querySelectorAll('[data-issue-assign]').forEach(b=>b.onclick=()=>assignIssueRequest(b.dataset.issueAssign,rows));
+  box.querySelectorAll('[data-issue-delete]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Tfz-Ausgabeanfrage abbrechen?'))return;
+    const {error}=await supabaseClient.rpc('vtfz_dispo_cancel_issue',{p_token:dispoSession,p_request_id:b.dataset.issueDelete});
+    if(error){toast('Abbrechen fehlgeschlagen: '+error.message);return;}
+    await refreshDispoIssueRequests();
+  });
+}
+async function assignIssueRequest(id,rows){
+  const r=rows.find(x=>String(x.id)===String(id));if(!r)return;
+  const locoRaw=prompt('Tfz-Nummer für Schicht '+r.duty+' eintragen (6 Ziffern):');
+  if(locoRaw===null)return;
+  const digits=locoRaw.replace(/\D/g,'');
+  if(!/^\d{6}$/.test(digits)){toast('Tfz-Nummer muss sechsstellig sein.');return;}
+  const places=tracks.flatMap(t=>t.slots.filter(s=>!s.fixed&&s.status==='free').map(s=>({id:s.id,label:t.name+' · '+s.id})));
+  const menu=places.map((p,i)=>`${i+1}. ${p.label}`).join('\n');
+  const choice=prompt('Standort auswählen:\n'+menu+'\n\nNummer eingeben oder "S" für Sonderabstellung:');
+  if(choice===null)return;
+  let kind='regular',slotId='',special='';
+  if(choice.trim().toUpperCase()==='S'){
+    kind='special';special=prompt('Sondergleis / genauer Standort:')||'';if(!special.trim())return;
+  }else{
+    const p=places[Number(choice)-1];if(!p){toast('Ungültiger Stellplatz.');return;}slotId=p.id;
+  }
+  const {error}=await supabaseClient.rpc('vtfz_dispo_assign_issue',{p_token:dispoSession,p_request_id:id,p_loco:digits.slice(0,3)+' '+digits.slice(3),p_kind:kind,p_slot_id:slotId,p_special_track:special});
+  if(error){toast('Tfz-Ausgabe konnte nicht disponiert werden: '+error.message);console.error(error);return;}
+  toast('Tfz-Ausgabe disponiert. Fünf-Minuten-Ausfahrphase gestartet.');
+  await supaLoad();await refreshDispoIssueRequests();await refreshActiveDepartures();
+}
+async function refreshActiveDepartures(){
+  if(!dispoSession)return;
+  const {data,error}=await supabaseClient.rpc('vtfz_list_departures',{p_token:dispoSession});
+  if(error)return;
+  const box=document.getElementById('activeDepartures');
+  const rows=data||[];
+  box.innerHTML=rows.length?'<strong>Aktive Ausfahrten</strong>'+rows.map(r=>`<div class="history-entry"><div><strong>${esc(r.loco)} · ${esc(r.assigned_place)}</strong><div class="history-time">Schicht ${esc(r.duty)} · automatische Ausbuchung ${new Date(r.departure_until).toLocaleTimeString('de-DE')}</div></div><button class="danger" data-stop-departure="${r.id}">Ausgabe abbrechen</button></div>`).join(''):'';
+  box.querySelectorAll('[data-stop-departure]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Ausgabe abbrechen? Die Lok bleibt eingebucht.'))return;
+    const {error}=await supabaseClient.rpc('vtfz_dispo_cancel_departure',{p_token:dispoSession,p_request_id:b.dataset.stopDeparture});
+    if(error){toast('Abbruch fehlgeschlagen: '+error.message);return;}
+    toast('Ausgabe abgebrochen. Die Lok bleibt eingebucht.');await supaLoad();await refreshActiveDepartures();
+  });
+}
+
 async function refreshDispoState(){
   const {data,error}=await supabaseClient.rpc('vtfz_dispo_is_active');
   if(error){console.warn('Dispo-Status nicht abrufbar:',error);return;}
   dispoLockActive=!!data;
   const hasMyRequest=!!localStorage.getItem('vtfz_my_request');
-  document.getElementById('employeeRequestPanel').style.display=(dispoLockActive||hasMyRequest)&&!dispoSession?'block':'none';
-  if(dispoSession){
-    document.getElementById('dispoPanel').style.display='block';
-    document.getElementById('employeeRequestPanel').style.display='none';
+  const hasMyIssue=!!localStorage.getItem('vtfz_my_issue_request');
+  const employeeMode=dispoLockActive&&!dispoSession;
+  document.getElementById('employeeRequestPanel').style.display=(employeeMode||hasMyRequest||hasMyIssue)&&!dispoSession?'block':'none';
+  document.getElementById('dispoPanel').style.display=dispoSession?'block':'none';
+  ['mapTopline','mapStats','mapLegend','tracks','historySection'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display=employeeMode?'none':'';
+  });
+  ['resetBtn','exportBtn','otherStorageBtn','addBtn'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display=employeeMode?'none':'';
+  });
+  if(employeeMode){
+    document.getElementById('otherStorageSection').style.display='block';
+    document.getElementById('employeeRequestPanel').style.display='block';
+  }else{
+    document.getElementById('otherStorageSection').style.display='';
   }
   await refreshDispoContacts();
+  if(typeof render==='function')render();
+  if(dispoSession){await refreshDispoIssueRequests();await refreshActiveDepartures();}
+  await refreshMyIssueRequest();
 }
 async function dispoHeartbeat(){
   if(!dispoSession)return false;
@@ -1063,6 +1214,7 @@ async function refreshDispoRequests(){
   box.querySelectorAll('[data-handle]').forEach(b=>b.onclick=()=>{handledRequestIds.add(String(b.dataset.handle));syncRequestChime(rows);openDispoAssignment(b.dataset.handle,rows);});
   box.querySelectorAll('[data-mute]').forEach(b=>b.onclick=async()=>{const {error}=await supabaseClient.rpc('vtfz_mute_request',{p_token:dispoSession,p_request_id:b.dataset.mute});if(error){toast('Stummschalten fehlgeschlagen.');return;}toast('Klingelton für fünf Minuten stummgeschaltet.');await refreshDispoRequests();});
   box.querySelectorAll('[data-delete-request]').forEach(b=>b.onclick=async()=>{if(!confirm('Diese Abstellanfrage vollständig löschen?'))return;const {error}=await supabaseClient.rpc('vtfz_delete_request',{p_token:dispoSession,p_request_id:b.dataset.deleteRequest});if(error){toast('Löschen fehlgeschlagen.');return;}toast('Abstellanfrage gelöscht.');await refreshDispoRequests();});
+  await refreshDispoIssueRequests();
 }
 async function openDispoAssignment(id,rows){
   const row=rows.find(r=>String(r.id)===String(id));
@@ -1087,6 +1239,7 @@ async function openDispoAssignment(id,rows){
 document.getElementById('dispoLoginBtn').onclick=()=>dispoSession?dispoLogout():dispoLogin();
 document.getElementById('dispoLogoutBtn').onclick=dispoLogout;
 document.getElementById('sendRequestBtn').onclick=sendDispoRequest;
+document.getElementById('sendIssueBtn').onclick=sendIssueRequest;
 document.getElementById('cancelMyRequestBtn').onclick=async()=>{
   const id=localStorage.getItem('vtfz_my_request');
   if(!id||!confirm('Abstellanfrage wirklich zurückziehen?'))return;
@@ -1104,8 +1257,9 @@ document.getElementById('requestLoco').addEventListener('input',e=>{
   const d=e.target.value.replace(/\D/g,'').slice(0,6);
   e.target.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d;
 });
-setInterval(async()=>{await refreshDispoState();await refreshMyRequest();if(dispoSession)await refreshDispoRequests();},5000);
+setInterval(async()=>{await refreshDispoState();await refreshMyRequest();await refreshMyIssueRequest();if(dispoSession){await refreshDispoRequests();await refreshDispoIssueRequests();await refreshActiveDepartures();}},5000);
 setInterval(()=>{if(dispoSession)dispoHeartbeat();},30000);
+setInterval(()=>{document.querySelectorAll('.slot.departing').forEach(el=>{const t=el.querySelector('.departing-label');if(t)t.textContent='LOK RÜCKT AUS';});},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dispoSession)dispoHeartbeat();});
 window.addEventListener('focus',()=>{if(dispoSession)dispoHeartbeat();});
 setInterval(async()=>{if(dispoLockActive&&!dispoSession){await supaLoad();}},12000);
@@ -1151,6 +1305,7 @@ async function supaLoad(){
         slot.note=row.note||'';
         slot.urgent=!!row.urgent;
         slot.fixed=!!row.fixed;
+        slot.departure_until=row.departure_until||null;
       }
     });
   }
@@ -1167,6 +1322,7 @@ async function supaLoad(){
 render();
 
 refreshDispoState();
+refreshMyIssueRequest();
 if(dispoSession){document.getElementById('dispoPanel').style.display='block';document.getElementById('dispoLoginBtn').textContent='Disposition abmelden';document.getElementById('dispoLogoutBtn').style.display='none';dispoHeartbeat();}
 
 /* Kein automatisches Logout bei pagehide: Heartbeat und explizite Abmeldung steuern die Sitzung. */
