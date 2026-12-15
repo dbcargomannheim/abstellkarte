@@ -5,719 +5,248 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>V-Tfz Abstellung Mannheim Rbf</title>
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--primary:#1565c0;
---frei-bg:#dcfce7;--frei-tx:#15803d;--belegt-bg:#dbeafe;--belegt-tx:#1d4ed8;--res-bg:#fef3c7;--res-tx:#b45309;--ges-bg:#fee2e2;--ges-tx:#b91c1c;}
-body.dark{--bg:#0b1220;--card:#131c2e;--text:#e5e7eb;--muted:#94a3b8;--border:#263247;--primary:#3b82f6;
---frei-bg:#0f3d2b;--frei-tx:#86efac;--belegt-bg:#1e3a66;--belegt-tx:#93c5fd;--res-bg:#4a3a10;--res-tx:#fde68a;--ges-bg:#4c1d1d;--ges-tx:#fca5a5;}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
-h1{font-size:20px;margin:0}h2{font-size:18px;margin:0}h3,h4{margin:0}
-.brand{display:flex;gap:12px;align-items:center}
-.logo{width:42px;height:42px;border-radius:10px;background:var(--belegt-bg);color:var(--primary);display:grid;place-items:center;font-size:20px}
-.menu{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.btn{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer}
-.btn:hover{filter:brightness(.96)}
-.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
-.btn.danger{color:#dc2626}
-.btn.sm{padding:5px 10px;font-size:13px}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.pill{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card)}
-main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
-.card-head,.top-row,.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.card-head{padding-bottom:12px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
-.stat b{font-size:24px;display:block}
-.muted{color:var(--muted)}.small{font-size:12px}
-.legend{font-size:13px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
-.dot.frei{background:#16a34a}.dot.belegt{background:#2563eb}.dot.reserviert{background:#d97706}.dot.gesperrt{background:#dc2626}
-.track{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
-.tile{position:relative;min-width:118px;width:118px;min-height:130px;border-radius:10px;padding:10px;cursor:pointer;flex:0 0 auto;border:1px solid transparent}
-.tile:hover{filter:brightness(.97)}
-.st-frei{background:var(--frei-bg);color:var(--frei-tx)}
-.st-belegt{background:var(--belegt-bg);color:var(--belegt-tx)}
-.st-reserviert{background:var(--res-bg);color:var(--res-tx)}
-.st-gesperrt{background:var(--ges-bg);color:var(--ges-tx)}
-.tid{font-weight:700;font-size:14px}
-.tst{font-size:11px;font-weight:700;letter-spacing:.04em;margin-top:2px}
-.ttfz{font-weight:700;font-size:15px;margin-top:6px}
-.tbem{font-size:11px;margin-top:4px}
-.hint{font-size:11px;opacity:.8;margin-top:8px}
-.arrow{position:absolute;bottom:6px;right:8px;font-size:12px;opacity:.6}
-.flag{position:absolute;top:0;right:0;width:22px;height:22px;background:#dc2626;color:#fff;font-weight:800;border-radius:0 10px 0 10px;display:grid;place-items:center;font-size:14px}
-.marker{flex:0 0 auto;min-width:96px;min-height:130px;border:2px dashed var(--border);border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;text-align:center;padding:6px}
-.other{position:relative;border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
-.otfz{font-weight:700;font-size:15px}
-.req{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px}
-.req-open{border-color:#dc2626;background:var(--ges-bg)}
-.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--belegt-bg);color:var(--belegt-tx)}
-.hist{padding:0;margin:0}
-.hist li{padding:6px 0;border-bottom:1px solid var(--border);list-style:none}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-#modal.open{display:flex}
-.dialog{background:var(--card);color:var(--text);border-radius:14px;padding:22px;width:min(480px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.form label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:12px 0 4px}
-.form input:not([type=checkbox]),.form select,.form textarea{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
-.form label.check{display:flex;align-items:center;gap:8px;text-transform:none;font-size:14px;color:var(--text);margin:14px 0}
-.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:60}
-.hint-audio{font-size:12px;color:#b45309}
-@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #222; }
+  header { background: #1f3a5f; color: #fff; padding: 12px 20px; }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  main { padding: 16px 20px; max-width: 1100px; margin: 0 auto; }
+  section { background: #fff; border-radius: 6px; padding: 14px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  h2 { font-size: 1.05rem; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e3e6ea; }
+  th { background: #eef1f5; }
+  .status { padding: 2px 8px; border-radius: 10px; font-size: .8rem; }
+  .status.open { background: #fff3cd; }
+  .status.assigned { background: #d1ecf1; }
+  .status.occupied { background: #f8d7da; }
+  .status.free { background: #d4edda; }
+  .status.blocked { background: #e2e3e5; }
+  button { padding: 5px 10px; border: 0; border-radius: 4px; background: #b02a37; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, textarea { padding: 6px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+  textarea { width: 100%; box-sizing: border-box; }
+  .msg { margin-top: 8px; font-size: .9rem; }
+  .msg.err { color: #b02a37; }
+  .msg.ok { color: #198754; }
+  .row-actions { display: flex; flex-direction: column; gap: 6px; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <div class="logo">↔</div>
-    <div>
-      <h1>V-Tfz Abstellung Mannheim Rbf</h1>
-      <div class="muted small">Betriebswerk · Digitale Gleisbelegung</div>
-    </div>
-  </div>
-  <div class="menu">
-    <span id="dispoStatus" class="pill"></span>
-    <button class="btn" id="btnDispo">Dispo-Anmeldung</button>
-    <button class="btn" id="btnNight">🌙 Nachtmodus</button>
-    <button class="btn danger" id="btnReset">Belegung zurücksetzen</button>
-  </div>
+  <h1>V-Tfz Abstellung Mannheim Rbf</h1>
 </header>
 
 <main>
-  <section class="top-row">
-    <h2>Gleisübersicht</h2>
-    <button class="btn primary" id="btnNew">+ Lok abstellen</button>
+
+  <section>
+    <h2>Dispo-Zugang</h2>
+    <label>Dispo-Token:
+      <input type="password" id="dispoToken" autocomplete="off" size="30">
+    </label>
+    <p class="msg" id="tokenHint">Das Token wird nur für diese Sitzung gespeichert.</p>
   </section>
 
-  <section class="stats" id="stats"></section>
-
-  <div class="legend">
-    <span><span class="dot frei"></span>Frei</span>
-    <span><span class="dot belegt"></span>Belegt</span>
-    <span><span class="dot reserviert"></span>Reserviert</span>
-    <span><span class="dot gesperrt"></span>Gesperrt</span>
-  </div>
-
-  <div id="tracks" style="display:grid;gap:16px"></div>
-
-  <section class="card">
-    <div class="card-head">
-      <div>
-        <h3>Abstellungen in anderen Gleisen</h3>
-        <div class="muted small">Außerhalb des Betriebswerks</div>
-      </div>
-      <div class="row" style="display:flex;gap:8px;align-items:center">
-        <span class="muted small" id="othersCount"></span>
-        <button class="btn sm" id="btnOther">+ Abstellung in anderem Gleis</button>
-      </div>
-    </div>
-    <div id="others"></div>
+  <section>
+    <h2>Offene und zugewiesene Anfragen</h2>
+    <div id="requestsMsg" class="msg"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Loco</th>
+          <th>Status</th>
+          <th>Platz</th>
+          <th>Erstellt</th>
+          <th>Aktion</th>
+        </tr>
+      </thead>
+      <tbody id="requestsBody"></tbody>
+    </table>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <div>
-        <h3>Tfz-Disposition</h3>
-        <div class="muted small">Anfragen an die Lokdisposition</div>
-      </div>
-      <span class="pill" id="dispoBadge"></span>
-    </div>
-
-    <!-- Ansicht für normale Nutzer -->
-    <div id="userArea">
-      <h4 style="margin-bottom:8px">Tfz-Abstellanfrage</h4>
-      <div class="form">
-        <label>TFZ-Nummer</label>
-        <input id="reqTfz" placeholder="123 456" inputmode="numeric">
-        <label>Fahrleistung</label>
-        <input id="reqFahr" placeholder="z. B. Lrf E3, Lrf RMIG, Lrf RLG, Lrf C">
-      </div>
-      <div style="margin-top:12px"><button class="btn primary" id="btnReqAbstell">Abstellanfrage senden</button></div>
-
-      <h4 style="margin:22px 0 8px">Tfz-Ausgabe anfragen</h4>
-      <div class="form">
-        <label>Schichtnummer / Schichtbezeichnung</label>
-        <input id="reqSchicht" placeholder="z. B. Lrf E1, Lrf RMG2">
-        <label>Dienstbeginn</label>
-        <input id="reqDienst" type="time">
-      </div>
-      <div style="margin-top:12px"><button class="btn primary" id="btnReqAusgabe">Tfz-Ausgabe anfragen</button></div>
-
-      <p class="small muted" id="reqInfo" style="margin-top:12px"></p>
-      <div id="myReqs"></div>
-    </div>
-
-    <!-- Ansicht für angemeldete Disposition -->
-    <div id="dispoArea" hidden>
-      <div class="hint-audio" id="audioHint" hidden>Ton ist noch gesperrt – bitte einmal auf die Seite klicken, damit Benachrichtigungstöne abgespielt werden können.</div>
-      <div id="inbox"></div>
-    </div>
+  <section>
+    <h2>Reguläre Plätze</h2>
+    <table>
+      <thead>
+        <tr><th>Gleis</th><th>Platz</th><th>Status</th><th>Loco</th></tr>
+      </thead>
+      <tbody id="slotsBody"></tbody>
+    </table>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <div>
-        <h3>Buchungshistorie</h3>
-        <div class="muted small">Die letzten 100 Ein- und Ausbuchungen</div>
-      </div>
-      <button class="btn" id="btnRefresh">↻ Aktualisieren</button>
-    </div>
-    <div id="history"></div>
+  <section>
+    <h2>Sonderabstellungen</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Gleis</th><th>Status</th><th>Loco</th></tr>
+      </thead>
+      <tbody id="specialBody"></tbody>
+    </table>
   </section>
 
-  <div class="muted small">Stand: lokal gespeichert · Impressum: Betreiber / Adresse / E-Mail eintragen</div>
 </main>
 
-<div id="modal"></div>
-<div id="toast"></div>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* ===== Konfiguration ===== */
-const KEY = 'vtfz-abstellung-v1';
-const RESET_PASSWORT = 'reset2026';   // bitte ändern
-const DISPO_PASSWORT = 'dispo2026';   // bitte ändern
-const MUTE_MS = 5 * 60 * 1000;        // 5 Minuten
+// ===== Konfiguration =====
+const SUPABASE_URL = 'https://lpcgcmxuslaetlgtxzfs.supabase.co';
+const SUPABASE_KEY = 'HIER_PUBLISHABLE_KEY_EINTRAGEN';
 
-/* ===== Gleisaufbau (von links nach rechts) ===== */
-const T = id => ({ t: id });
-const M = txt => ({ m: txt });
-const range = (p, a, b) => { const r = []; for (let i = a; i >= b; i--) r.push(T(p + i)); return r; };
-const TRACKS = [
-  { id: '39W', hinweis: 'Schiebebühne rechts', items: [...range('39W', 9, 1), M('Schiebebühne')] },
-  { id: '40W', hinweis: 'Schiebebühne rechts', items: [...range('40W', 9, 1), M('Schiebebühne')] },
-  { id: '41W', hinweis: 'Tankstelle · Weiche · 41W2 · 41W1 · Schiebebühne · 41Mitte',
-    items: [M('Tankstelle'), M('Weiche'), T('41W2'), T('41W1'), M('Schiebebühne'), T('41Mitte')] },
-  { id: '42W', hinweis: 'Prellbock · 42W3 · 42W2 · 42W1 · Weiche · 42Mitte · Hilfszug',
-    items: [M('Prellbock'), T('42W3'), T('42W2'), T('42W1'), M('Weiche'), T('42Mitte'), M('Hilfszug')] }
-];
-const ALL = TRACKS.flatMap(tr => tr.items.filter(i => i.t).map(i => ({ id: i.t, gleis: tr.id })));
-const STATUS_LABEL = { frei: 'Frei', belegt: 'Belegt', reserviert: 'Reserviert', gesperrt: 'Gesperrt' };
-const REQ_LABEL = { offen: 'Offen', bearbeitung: 'In Bearbeitung', beantwortet: 'Antwort liegt vor', quittiert: 'Erledigt' };
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-/* ===== Hilfsfunktionen ===== */
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
-function nowMs() { return Date.now(); }
-function fmtTfz(d) { d = String(d || ''); return d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; }
-function fmtInput(el) { el.value = fmtTfz(el.value.replace(/\D/g, '').slice(0, 6)); }
-function hhmm(ts) { return new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
-function dtStr(ts) { return new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
-function emptyState() { return { tiles: {}, others: [], history: [], requests: [], dispo: null }; }
-function load() { try { return { ...emptyState(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return emptyState(); } }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); render(); }
-function tileOf(id) { return S.tiles[id] || { status: 'frei' }; }
-function gleisOf(id) { return (ALL.find(a => a.id === id) || {}).gleis || ''; }
-function isDispo() { return !!S.dispo && S.dispo.clientId === ME; }
-function canBook() { return !S.dispo || isDispo(); }
-function guardBook() { if (canBook()) return true; toast('Disposition ist besetzt – bitte über eine Anfrage gehen.'); return false; }
-function addHist(text) { S.history.unshift({ ts: nowMs(), text }); S.history = S.history.slice(0, 100); }
-function findPlace(d, except) {
-  for (const [k, v] of Object.entries(S.tiles)) if (v.tfz === d && k !== except) return { kind: 'tile', key: k, label: `Gleis ${gleisOf(k)} · ${k}` };
-  const o = S.others.find(o => o.tfz === d && o.id !== except);
-  return o ? { kind: 'other', key: o.id, label: 'Gleis ' + o.gleis } : null;
-}
-let tt;
-function toast(m) { const el = $('#toast'); el.textContent = m; el.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => el.style.display = 'none', 3200); }
-function openModal(html, onMount, sticky) {
-  const m = $('#modal');
-  m.innerHTML = `<div class="dialog">${html}</div>`;
-  m.dataset.sticky = sticky ? '1' : '';
-  m.classList.add('open');
-  if (onMount) onMount(m.querySelector('.dialog'));
-}
-function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; m.dataset.sticky = ''; }
-function modalOpen() { return $('#modal').classList.contains('open'); }
-
-/* ===== Zustand & Synchronisation ===== */
-let S = load();
-const ME = sessionStorage.getItem('vtfz-client') || (() => { const v = uid(); sessionStorage.setItem('vtfz-client', v); return v; })();
-window.addEventListener('storage', e => { if (e.key === KEY) { S = load(); render(); } });
-
-/* ===== Rendering ===== */
-function render() {
-  renderHeader(); renderStats(); renderTracks(); renderOthers(); renderHistory(); renderDispoArea(); checkResponses();
+// ===== Hilfsfunktionen =====
+// Alle Texte nur über textContent setzen, nie als HTML.
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
 }
 
-function renderHeader() {
-  const d = S.dispo;
-  const pill = $('#dispoStatus');
-  pill.style.color = d ? '#1d4ed8' : 'var(--muted)';
-  pill.textContent = d ? `Tfz Disposition besetzt · ${d.arbeitsplatz} · Tel. ${d.rufnummer}` : 'Tfz Disposition unbesetzt – freie Buchung';
-  $('#btnDispo').textContent = isDispo() ? 'Dispo abmelden' : 'Dispo-Anmeldung';
-  $('#btnNight').textContent = document.body.classList.contains('dark') ? '☀️ Hellmodus' : '🌙 Nachtmodus';
-  $('#dispoBadge').textContent = d ? 'Besetzt' : 'Unbesetzt';
+function statusBadge(status) {
+  const s = (status || '').toLowerCase();
+  return el('span', status || '–', 'status ' + s);
 }
 
-function renderStats() {
-  const total = ALL.length;
-  const st = ALL.map(a => tileOf(a.id).status);
-  const belegt = st.filter(s => s === 'belegt').length;
-  const frei = st.filter(s => s === 'frei').length;
-  const res = st.filter(s => s === 'reserviert' || s === 'gesperrt').length;
-  $('#stats').innerHTML = [
-    ['Abstellplätze gesamt', total, 'über alle Gleise'],
-    ['Belegt', belegt, `${Math.round(belegt / total * 100)} % Auslastung`],
-    ['Frei', frei, 'sofort verfügbar'],
-    ['Reserviert / gesperrt', res, 'nicht regulär verfügbar']
-  ].map(([a, b, c]) => `<div class="stat"><div class="muted small">${a}</div><b>${b}</b><div class="muted small">${c}</div></div>`).join('');
+function setMsg(id, text, isError) {
+  const node = document.getElementById(id);
+  node.textContent = text || '';
+  node.className = 'msg' + (text ? (isError ? ' err' : ' ok') : '');
 }
 
-function renderTracks() {
-  $('#tracks').innerHTML = TRACKS.map(tr => {
-    const tiles = tr.items.filter(i => i.t);
-    const belegt = tiles.filter(i => tileOf(i.t).status !== 'frei').length;
-    return `<section class="card">
-      <div class="card-head">
-        <div><b>Gleis ${tr.id}</b> <span class="muted small">· ${tiles.length} Abstellplätze · ${esc(tr.hinweis)}</span></div>
-        <div class="muted small">${belegt} / ${tiles.length} Plätze belegt</div>
-      </div>
-      <div class="track">${tr.items.map(renderItem).join('')}</div>
-    </section>`;
-  }).join('');
+function formatDate(value) {
+  if (!value) return '–';
+  const d = new Date(value);
+  return isNaN(d) ? value : d.toLocaleString('de-DE');
 }
 
-function renderItem(i) {
-  if (i.m) return `<div class="marker">${esc(i.m)}</div>`;
-  const tl = tileOf(i.t);
-  const label = STATUS_LABEL[tl.status].toUpperCase();
-  return `<div class="tile st-${tl.status}" data-tile="${esc(i.t)}" role="button" tabindex="0">
-    ${tl.dringend ? '<span class="flag" title="Dringend">!</span>' : ''}
-    <div class="tid">${esc(i.t)}</div>
-    <div class="tst">${label}</div>
-    <div class="ttfz">${tl.tfz ? esc(fmtTfz(tl.tfz)) : '-'}</div>
-    ${tl.bemerkung ? `<div class="tbem">${esc(tl.bemerkung)}</div>` : ''}
-    <div class="hint">Klicken zum Bearbeiten</div>
-    <span class="arrow">↗</span>
-  </div>`;
-}
+// ===== Laden =====
+async function loadRequests() {
+  setMsg('requestsMsg', 'Lade Anfragen …');
+  const { data, error } = await sb
+    .from('vtfz_dispo_requests')
+    .select('id, status, loco, assigned_kind, assigned_place, assigned_slot_id, created_at')
+    .in('status', ['open', 'assigned'])
+    .order('created_at', { ascending: true });
 
-function renderOthers() {
-  $('#othersCount').textContent = `${S.others.length} Abstellung${S.others.length === 1 ? '' : 'en'}`;
-  $('#others').innerHTML = S.others.length ? S.others.map(o => `
-    <div class="other st-${o.status}">
-      ${o.dringend ? '<span class="flag">!</span>' : ''}
-      <div>
-        <div class="otfz">${o.tfz ? 'Tfz ' + esc(fmtTfz(o.tfz)) : 'Kein Tfz'}</div>
-        <div class="small">Gleis ${esc(o.gleis)}</div>
-        <div class="tst" style="font-size:11px;font-weight:700">${STATUS_LABEL[o.status].toUpperCase()}</div>
-      </div>
-      <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        ${o.bemerkung ? `<span class="small muted">${esc(o.bemerkung)}</span>` : ''}
-        <button class="btn sm" data-edit-other="${o.id}">Bearbeiten</button>
-        <button class="btn sm" data-del-other="${o.id}">Löschen</button>
-      </div>
-    </div>`).join('') : '<p class="muted small">Keine Abstellungen in anderen Gleisen.</p>';
-}
+  const body = document.getElementById('requestsBody');
+  body.replaceChildren();
 
-function renderHistory() {
-  $('#history').innerHTML = S.history.length
-    ? `<ul class="hist">${S.history.map(h => `<li><span class="muted small">${dtStr(h.ts)}</span> ${esc(h.text)}</li>`).join('')}</ul>`
-    : '<p class="muted small">Noch keine Ein- oder Ausbuchungen vorhanden.</p>';
-}
-
-function renderDispoArea() {
-  const dispo = isDispo();
-  $('#userArea').hidden = dispo;
-  $('#dispoArea').hidden = !dispo;
-  if (dispo) {
-    renderInbox();
+  if (error) {
+    setMsg('requestsMsg', 'Fehler beim Laden: ' + error.message, true);
     return;
   }
-  $('#reqInfo').textContent = S.dispo
-    ? `Lokdisposition besetzt (${S.dispo.arbeitsplatz}, Tel. ${S.dispo.rufnummer}). Anfragen werden an die Disposition übermittelt.`
-    : 'Aktuell keine Disposition angemeldet – Sie können direkt in alle Gleise einbuchen.';
-  $('#btnReqAbstell').disabled = !S.dispo;
-  $('#btnReqAusgabe').disabled = !S.dispo;
-  const mine = S.requests.filter(r => r.clientId === ME).slice(-5).reverse();
-  $('#myReqs').innerHTML = mine.map(r => `<div class="small" style="margin-top:6px">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)} · ${REQ_LABEL[r.status]}</div>`).join('');
-}
+  setMsg('requestsMsg', data.length ? '' : 'Keine offenen oder zugewiesenen Anfragen.');
 
-function renderInbox() {
-  const t = nowMs();
-  const open = S.requests.filter(r => r.status === 'offen' || r.status === 'bearbeitung').sort((a, b) => a.createdAt - b.createdAt);
-  const done = S.requests.filter(r => r.status === 'beantwortet' || r.status === 'quittiert').slice(-10).reverse();
-  $('#inbox').innerHTML =
-    (open.length ? open.map(r => reqCard(r, t)).join('') : '<p class="muted small">Keine offenen Anfragen.</p>') +
-    (done.length ? '<h4 style="margin:14px 0 8px">Zuletzt beantwortet</h4>' + done.map(r => reqCard(r, t)).join('') : '');
-  $('#audioHint').hidden = !!audioCtx && audioCtx.state === 'running';
-}
+  for (const r of data) {
+    const tr = document.createElement('tr');
+    tr.appendChild(el('td', r.loco));
+    const tdStatus = document.createElement('td');
+    tdStatus.appendChild(statusBadge(r.status));
+    tr.appendChild(tdStatus);
+    tr.appendChild(el('td', r.assigned_place || '–'));
+    tr.appendChild(el('td', formatDate(r.created_at)));
 
-function reqCard(r, t) {
-  const ab = r.type === 'abstellen';
-  const title = ab ? `Abstellanfrage · Tfz ${esc(fmtTfz(r.tfz))}` : `Ausgabeanfrage · Schicht ${esc(r.schicht)}`;
-  const det = ab ? `Fahrleistung: ${esc(r.fahrleistung)}` : `Dienstbeginn: ${esc(r.dienstbeginn)}`;
-  let ctrl = '';
-  if (r.status === 'offen') {
-    if (!r.mutedAt) ctrl += `<button class="btn sm" data-mute="${r.id}">Ton stummschalten</button>`;
-    else if (t - r.mutedAt < MUTE_MS) ctrl += `<span class="small muted">Stumm · Ton kehrt ${hhmm(r.mutedAt + MUTE_MS)} zurück</span>`;
-    else ctrl += `<span class="small" style="color:#dc2626">Ton aktiv · Stummschalten nicht mehr möglich</span>`;
-    ctrl += `<button class="btn sm primary" data-process="${r.id}">Bearbeiten</button>`;
-  } else if (r.status === 'bearbeitung') {
-    ctrl = `<button class="btn sm primary" data-answer="${r.id}">Zuweisen / Antworten</button>`;
-  } else {
-    ctrl = `<span class="small muted">${r.status === 'beantwortet' ? 'Wartet auf Bestätigung' : 'Bestätigt'}</span>`;
+    const tdAction = document.createElement('td');
+    const wrap = el('div', null, 'row-actions');
+    const reasonInput = document.createElement('input');
+    reasonInput.type = 'text';
+    reasonInput.placeholder = 'Grund (Pflicht)';
+    const btn = el('button', 'Abweisen');
+    btn.addEventListener('click', () => rejectRequest(r.id, reasonInput.value, btn));
+    wrap.append(reasonInput, btn);
+    tdAction.appendChild(wrap);
+    tr.appendChild(tdAction);
+
+    body.appendChild(tr);
   }
-  return `<div class="req ${r.status === 'offen' ? 'req-open' : ''}">
-    <div>
-      <b>${title}</b> <span class="badge">${REQ_LABEL[r.status]}</span>
-      <div class="small muted">${det} · eingegangen ${hhmm(r.createdAt)}</div>
-      ${r.answer ? `<div class="small">Antwort: ${esc(r.answer)}</div>` : ''}
-    </div>
-    <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ctrl}</div>
-  </div>`;
 }
 
-/* ===== Buchung / Bearbeitung ===== */
-function openBooking({ tile = null, other = null, request = null, art = 'regulaer' } = {}) {
-  if (!guardBook()) return;
-  const eTile = tile && S.tiles[tile] ? tile : null;
-  const eOther = other ? S.others.find(o => o.id === other) : null;
-  let cur;
-  if (eOther) cur = { art: 'andere', platz: '', gleis: eOther.gleis, status: eOther.status, tfz: eOther.tfz || '', dringend: !!eOther.dringend, bem: eOther.bemerkung || '' };
-  else if (eTile) { const v = S.tiles[eTile]; cur = { art: 'regulaer', platz: eTile, gleis: '', status: v.status, tfz: v.tfz || '', dringend: !!v.dringend, bem: v.bemerkung || '' }; }
-  else cur = { art: request ? 'regulaer' : art, platz: tile || '', gleis: '', status: 'belegt', tfz: request ? request.tfz : '', dringend: false, bem: request && request.fahrleistung ? 'Fahrleistung: ' + request.fahrleistung : '' };
+async function loadSlots() {
+  const { data, error } = await sb
+    .from('parking_slots')
+    .select('id, track_name, status, loco')
+    .order('id', { ascending: true });
 
-  const isEdit = !!(eTile || eOther);
-  const exceptKey = eTile || (eOther ? eOther.id : null);
-  const platzOpts = '<option value="">– bitte wählen –</option>' + ALL
-    .filter(a => tileOf(a.id).status === 'frei' || a.id === cur.platz)
-    .map(a => `<option value="${a.id}" ${a.id === cur.platz ? 'selected' : ''}>Gleis ${a.gleis} · ${a.id}</option>`).join('');
-  const statusOpts = Object.keys(STATUS_LABEL).map(s => `<option value="${s}" ${s === cur.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('');
-  const title = request ? 'Zuweisung' : isEdit ? 'Abstellung bearbeiten' : 'Lok abstellen';
-
-  openModal(`
-    <div class="dlg-head">
-      <div><h3>${title}</h3><div class="muted small">Stellplatz auswählen</div></div>
-      <button class="btn sm" data-close>✕</button>
-    </div>
-    <form id="bkForm" class="form">
-      <label>Abstellart</label>
-      <select name="art">
-        <option value="regulaer">Regulärer Stellplatz</option>
-        <option value="andere">Abstellung in anderen Gleisen</option>
-      </select>
-      <div id="fPlatz"><label>Stellplatz</label><select name="platz">${platzOpts}</select></div>
-      <div id="fGleis" hidden><label>Gleis (freie Eingabe)</label><input name="gleis" value="${esc(cur.gleis)}" placeholder="z. B. 43W oder Werkstatt"></div>
-      <label>Status</label>
-      <select name="status">${statusOpts}</select>
-      <label>TFZ-Nummer</label>
-      <input name="tfz" inputmode="numeric" placeholder="123 456" value="${esc(fmtTfz(cur.tfz))}">
-      <div class="small muted">Exakt 6 Ziffern, Anzeige im Format XXX XXX.</div>
-      <label class="check"><input type="checkbox" name="dringend" ${cur.dringend ? 'checked' : ''}> dringend</label>
-      <label>Bemerkung (optional)</label>
-      <textarea name="bem" rows="2">${esc(cur.bem)}</textarea>
-      ${request ? '<label>Zusatztext an Anfragenden (optional)</label><input name="zusatz">' : ''}
-      <div class="actions">
-        <button type="button" class="btn" data-close>Abbrechen</button>
-        ${isEdit ? '<button type="button" class="btn danger" id="bkFree">Ausbuchen</button>' : ''}
-        <button type="submit" class="btn primary">Speichern</button>
-      </div>
-    </form>`, dlg => {
-    const f = dlg.querySelector('#bkForm');
-    const toggle = () => { const g = f.art.value === 'andere'; dlg.querySelector('#fPlatz').hidden = g; dlg.querySelector('#fGleis').hidden = !g; };
-    f.art.value = cur.art; toggle();
-    f.art.addEventListener('change', toggle);
-    f.tfz.addEventListener('input', () => {
-      fmtInput(f.tfz);
-      if (!isEdit && f.status.value === 'frei' && f.tfz.value.trim()) f.status.value = 'belegt';
-    });
-
-    const removeCurrent = () => {
-      if (eTile) delete S.tiles[eTile];
-      if (eOther) S.others = S.others.filter(o => o !== eOther);
-    };
-
-    const freeBtn = dlg.querySelector('#bkFree');
-    if (freeBtn) freeBtn.addEventListener('click', () => {
-      if (!guardBook() || !confirm('Abstellung wirklich ausbuchen?')) return;
-      const label = eTile ? `${gleisOf(eTile)} · ${eTile}` : `Gleis ${eOther.gleis}`;
-      const tfz = eTile ? S.tiles[eTile].tfz : eOther.tfz;
-      removeCurrent();
-      addHist(`Ausbuchung${tfz ? ' Tfz ' + fmtTfz(tfz) : ''} von ${label}`);
-      save(); closeModal(); toast('Ausgebucht');
-    });
-
-    f.addEventListener('submit', e => {
-      e.preventDefault();
-      if (!guardBook()) return;
-      const art = f.art.value, status = f.status.value;
-      const digits = f.tfz.value.replace(/\D/g, '');
-      const bem = f.bem.value.trim(), dringend = f.dringend.checked;
-      if ((status === 'belegt' || status === 'reserviert') && !/^\d{6}$/.test(digits)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-      if (digits && !/^\d{6}$/.test(digits)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-
-      let platz = null, gleis = null;
-      if (art === 'regulaer') {
-        platz = f.platz.value;
-        if (!platz) return toast('Bitte Stellplatz wählen.');
-        if (tileOf(platz).status !== 'frei' && platz !== eTile) return toast('Stellplatz ist bereits belegt.');
-      } else {
-        gleis = f.gleis.value.trim();
-        if (!gleis) return toast('Bitte Gleis eingeben.');
-      }
-      if (digits && status !== 'frei') {
-        const dup = findPlace(digits, exceptKey);
-        if (dup) return toast(`Diese TFZ-Nummer ist bereits abgestellt (${dup.label}).`);
-      }
-
-      removeCurrent();
-      const where = art === 'regulaer' ? `${gleisOf(platz)} · ${platz}` : `Gleis ${gleis}`;
-      if (status === 'frei') {
-        addHist(`Freigabe ${where}`);
-      } else {
-        if (art === 'regulaer') S.tiles[platz] = { status, tfz: digits, dringend, bemerkung: bem, updatedAt: nowMs() };
-        else S.others.unshift({ id: uid(), gleis, status, tfz: digits, dringend, bemerkung: bem });
-        addHist(`${digits ? 'Tfz ' + fmtTfz(digits) + ' ' : ''}${isEdit ? 'geändert' : 'eingebucht'}: ${where} (${STATUS_LABEL[status]})`);
-      }
-
-      if (request) {
-        const z = f.zusatz ? f.zusatz.value.trim() : '';
-        request.status = 'beantwortet';
-        request.answeredAt = nowMs();
-        request.answer = `Tfz ${fmtTfz(digits)} → ${where} (${STATUS_LABEL[status]})${z ? '. ' + z : ''}`;
-      }
-      save(); closeModal(); toast('Gespeichert');
-    });
-  });
-}
-
-function openAusgabe(r) {
-  openModal(`
-    <div class="dlg-head">
-      <div><h3>Tfz-Ausgabe bestätigen</h3><div class="muted small">Schicht ${esc(r.schicht)} · Dienstbeginn ${esc(r.dienstbeginn)}</div></div>
-      <button class="btn sm" data-close>✕</button>
-    </div>
-    <form id="auForm" class="form">
-      <label>TFZ-Nummer (ausgegeben)</label>
-      <input name="tfz" inputmode="numeric" placeholder="123 456">
-      <div class="small muted">Exakt 6 Ziffern. Ist die Lok abgestellt, wird sie bei der Ausgabe ausgebucht.</div>
-      <label>Antworttext an Anfragenden</label>
-      <textarea name="txt" rows="2">Tfz zur Ausgabe bereitgestellt.</textarea>
-      <div class="actions">
-        <button type="button" class="btn" data-close>Abbrechen</button>
-        <button type="submit" class="btn primary">Senden</button>
-      </div>
-    </form>`, dlg => {
-    const f = dlg.querySelector('#auForm');
-    f.tfz.addEventListener('input', () => fmtInput(f.tfz));
-    f.addEventListener('submit', e => {
-      e.preventDefault();
-      const d = f.tfz.value.replace(/\D/g, '');
-      if (!/^\d{6}$/.test(d)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-      const alt = findPlace(d, null);
-      if (alt) {
-        if (alt.kind === 'tile') delete S.tiles[alt.key];
-        else S.others = S.others.filter(o => o.id !== alt.key);
-        addHist(`Ausgabe Tfz ${fmtTfz(d)} (Schicht ${r.schicht}) – ausgebucht von ${alt.label}`);
-      } else {
-        addHist(`Ausgabe Tfz ${fmtTfz(d)} (Schicht ${r.schicht})`);
-      }
-      r.status = 'beantwortet';
-      r.answeredAt = nowMs();
-      r.answer = `Tfz ${fmtTfz(d)}: ${f.txt.value.trim() || 'zur Ausgabe bereitgestellt.'}`;
-      save(); closeModal(); toast('Antwort gesendet');
-    });
-  });
-}
-
-function checkResponses() {
-  if (isDispo() || modalOpen()) return;
-  const r = S.requests.find(x => x.clientId === ME && x.status === 'beantwortet');
-  if (!r) return;
-  openModal(`
-    <h3>Antwort der Disposition</h3>
-    <p class="muted small">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)}</p>
-    <p>${esc(r.answer)}</p>
-    <div class="actions"><button class="btn primary" id="okBtn">Okay</button></div>`, dlg => {
-    dlg.querySelector('#okBtn').onclick = () => { r.status = 'quittiert'; save(); closeModal(); };
-  }, true);
-}
-
-/* ===== Dispo: Ton & Stummschaltung ===== */
-let audioCtx = null, lastBeep = 0;
-function ensureAudio() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  } catch (e) {}
-}
-function beep() {
-  if (!audioCtx || audioCtx.state !== 'running') return;
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = 'square'; o.frequency.value = 880;
-  const t0 = audioCtx.currentTime;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
-  o.connect(g).connect(audioCtx.destination);
-  o.start(); o.stop(t0 + 0.75);
-}
-function ringDue(r, t) { return r.status === 'offen' && (!r.mutedAt || t - r.mutedAt >= MUTE_MS); }
-
-setInterval(() => {
-  if (!isDispo()) return;
-  const t = nowMs();
-  if (S.requests.some(r => ringDue(r, t)) && t - lastBeep >= 1500) { beep(); lastBeep = t; }
-  // Heartbeat, damit ein vergessenes Abmelden nach 10 Minuten nicht blockiert
-  if (t - (S.dispo.lastSeen || 0) > 60000) { S.dispo.lastSeen = t; localStorage.setItem(KEY, JSON.stringify(S)); }
-}, 1000);
-setInterval(() => { if (isDispo()) renderInbox(); }, 15000);
-
-function muteReq(id) {
-  const r = S.requests.find(x => x.id === id);
-  if (r && !r.mutedAt) { r.mutedAt = nowMs(); save(); toast('Ton stummgeschaltet'); }
-}
-function processReq(id) {
-  const r = S.requests.find(x => x.id === id);
-  if (!r) return;
-  r.status = 'bearbeitung';
-  r.processedAt = nowMs();
-  save();
-  answerReq(id);
-}
-function answerReq(id) {
-  const r = S.requests.find(x => x.id === id);
-  if (!r) return;
-  if (r.type === 'abstellen') openBooking({ request: r });
-  else openAusgabe(r);
-}
-function delOther(id) {
-  if (!guardBook()) return;
-  const o = S.others.find(x => x.id === id);
-  if (!o || !confirm(`Abstellung Tfz ${fmtTfz(o.tfz) || '–'} aus Gleis ${o.gleis} löschen?`)) return;
-  S.others = S.others.filter(x => x.id !== id);
-  addHist(`Ausbuchung${o.tfz ? ' Tfz ' + fmtTfz(o.tfz) : ''} von Gleis ${o.gleis}`);
-  save();
-}
-
-/* ===== Dispo-Anmeldung ===== */
-function openLogin() {
-  openModal(`
-    <div class="dlg-head">
-      <div><h3>Dispo-Anmeldung</h3><div class="muted small">Kennwort, Arbeitsplatz und Rufnummer eingeben</div></div>
-      <button class="btn sm" data-close>✕</button>
-    </div>
-    <form id="loginForm" class="form">
-      <label>1. Kennwort</label>
-      <input type="password" name="kw">
-      <label>2. Arbeitsplatzbezeichnung</label>
-      <input name="ap" placeholder="z. B. V-Tfz Dispo, Dispo A, Dispo E">
-      <label>3. Rufnummer</label>
-      <input name="tel" placeholder="z. B. 4711">
-      <div class="actions">
-        <button type="button" class="btn" data-close>Abbrechen</button>
-        <button type="submit" class="btn primary">Anmelden</button>
-      </div>
-    </form>`, dlg => {
-    dlg.querySelector('#loginForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const f = e.target;
-      const occupied = S.dispo && (nowMs() - (S.dispo.lastSeen || 0)) < 10 * 60000;
-      if (occupied) return toast('Disposition ist bereits angemeldet.');
-      if (f.kw.value !== DISPO_PASSWORT) return toast('Falsches Kennwort.');
-      const ap = f.ap.value.trim(), tel = f.tel.value.trim();
-      if (!ap || !tel) return toast('Bitte Arbeitsplatz und Rufnummer eingeben.');
-      S.dispo = { arbeitsplatz: ap, rufnummer: tel, since: nowMs(), lastSeen: nowMs(), clientId: ME };
-      addHist(`Disposition angemeldet: ${ap} (Tel. ${tel})`);
-      ensureAudio();
-      save(); closeModal(); toast('Angemeldet als ' + ap);
-    });
-  });
-}
-
-/* ===== Ereignisse ===== */
-document.addEventListener('click', e => {
-  ensureAudio();
-  const t = e.target;
-  const tile = t.closest('[data-tile]'); if (tile) return openBooking({ tile: tile.dataset.tile });
-  const eo = t.closest('[data-edit-other]'); if (eo) return openBooking({ other: eo.dataset.editOther });
-  const dl = t.closest('[data-del-other]'); if (dl) return delOther(dl.dataset.delOther);
-  const mu = t.closest('[data-mute]'); if (mu) return muteReq(mu.dataset.mute);
-  const pr = t.closest('[data-process]'); if (pr) return processReq(pr.dataset.process);
-  const an = t.closest('[data-answer]'); if (an) return answerReq(an.dataset.answer);
-});
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-tile]')) e.target.click(); });
-
-$('#modal').addEventListener('click', e => {
-  const m = $('#modal');
-  if ((e.target === m && !m.dataset.sticky) || e.target.closest('[data-close]')) closeModal();
-});
-
-$('#btnNew').onclick = () => { if (guardBook()) openBooking({}); };
-$('#btnOther').onclick = () => { if (guardBook()) openBooking({ art: 'andere' }); };
-$('#btnRefresh').onclick = () => render();
-
-$('#btnNight').onclick = () => {
-  const dark = !document.body.classList.contains('dark');
-  localStorage.setItem('vtfz-theme', dark ? 'dark' : 'light');
-  document.body.classList.toggle('dark', dark);
-  render();
-};
-document.body.classList.toggle('dark', localStorage.getItem('vtfz-theme') === 'dark');
-
-$('#btnReset').onclick = () => {
-  openModal(`
-    <div class="dlg-head">
-      <div><h3>Belegung zurücksetzen</h3><div class="muted small">Löscht alle Stellplätze und alle Abstellungen in anderen Gleisen.</div></div>
-      <button class="btn sm" data-close>✕</button>
-    </div>
-    <form id="resetForm" class="form">
-      <label>Passwort</label>
-      <input type="password" name="pw">
-      <div class="actions">
-        <button type="button" class="btn" data-close>Abbrechen</button>
-        <button type="submit" class="btn danger">Endgültig zurücksetzen</button>
-      </div>
-    </form>`, dlg => {
-    dlg.querySelector('#resetForm').addEventListener('submit', e => {
-      e.preventDefault();
-      if (e.target.pw.value !== RESET_PASSWORT) return toast('Falsches Passwort.');
-      S.tiles = {}; S.others = [];
-      addHist('Belegung zurückgesetzt – alle Abstellungen gelöscht');
-      save(); closeModal(); toast('Belegung zurückgesetzt');
-    });
-  });
-};
-
-$('#btnDispo').onclick = () => {
-  if (isDispo()) {
-    if (!confirm('Dispo wirklich abmelden?')) return;
-    S.dispo = null;
-    addHist('Disposition abgemeldet');
-    save(); toast('Abgemeldet');
+  const body = document.getElementById('slotsBody');
+  body.replaceChildren();
+  if (error) {
+    body.appendChild(el('tr', 'Fehler: ' + error.message));
     return;
   }
-  openLogin();
-};
+  for (const s of data) {
+    const tr = document.createElement('tr');
+    tr.appendChild(el('td', s.track_name));
+    tr.appendChild(el('td', s.id));
+    const tdStatus = document.createElement('td');
+    tdStatus.appendChild(statusBadge(s.status));
+    tr.appendChild(tdStatus);
+    tr.appendChild(el('td', s.loco || '–'));
+    body.appendChild(tr);
+  }
+}
 
-/* Nutzerformular */
-$('#reqTfz').addEventListener('input', () => fmtInput($('#reqTfz')));
-$('#btnReqAbstell').onclick = () => {
-  if (!S.dispo) return toast('Keine Disposition angemeldet.');
-  const tfz = $('#reqTfz').value.replace(/\D/g, '');
-  const fl = $('#reqFahr').value.trim();
-  if (!/^\d{6}$/.test(tfz)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-  if (!fl) return toast('Bitte Fahrleistung angeben.');
-  S.requests.push({ id: uid(), type: 'abstellen', tfz, fahrleistung: fl, createdAt: nowMs(), clientId: ME, status: 'offen', mutedAt: null });
-  $('#reqTfz').value = ''; $('#reqFahr').value = '';
-  save(); toast('Abstellanfrage gesendet');
-};
-$('#btnReqAusgabe').onclick = () => {
-  if (!S.dispo) return toast('Keine Disposition angemeldet.');
-  const schicht = $('#reqSchicht').value.trim();
-  const dienst = $('#reqDienst').value;
-  if (!schicht) return toast('Bitte Schichtnummer / Schichtbezeichnung angeben.');
-  if (!dienst) return toast('Bitte Dienstbeginn angeben.');
-  S.requests.push({ id: uid(), type: 'ausgabe', schicht, dienstbeginn: dienst, createdAt: nowMs(), clientId: ME, status: 'offen', mutedAt: null });
-  $('#reqSchicht').value = ''; $('#reqDienst').value = '';
-  save(); toast('Ausgabeanfrage gesendet');
-};
+async function loadSpecial() {
+  const { data, error } = await sb
+    .from('special_storage')
+    .select('id, track, status, loco')
+    .order('id', { ascending: true });
 
-render();
+  const body = document.getElementById('specialBody');
+  body.replaceChildren();
+  if (error) {
+    body.appendChild(el('tr', 'Fehler: ' + error.message));
+    return;
+  }
+  for (const s of data) {
+    const tr = document.createElement('tr');
+    tr.appendChild(el('td', s.id));
+    tr.appendChild(el('td', s.track));
+    const tdStatus = document.createElement('td');
+    tdStatus.appendChild(statusBadge(s.status));
+    tr.appendChild(tdStatus);
+    tr.appendChild(el('td', s.loco || '–'));
+    body.appendChild(tr);
+  }
+}
+
+// ===== Abweisung =====
+async function rejectRequest(requestId, reason, btn) {
+  const token = document.getElementById('dispoToken').value.trim();
+  const cleanReason = (reason || '').trim();
+
+  if (!token) {
+    setMsg('requestsMsg', 'Bitte zuerst das Dispo-Token eintragen.', true);
+    return;
+  }
+  if (!cleanReason) {
+    setMsg('requestsMsg', 'Ein Grund ist Pflicht.', true);
+    return;
+  }
+  if (!confirm('Anfrage wirklich abweisen? Das lässt sich nicht rückgängig machen.')) return;
+
+  btn.disabled = true;
+  // Parameternamen müssen zur SQL-Funktion passen (siehe Hinweise unten).
+  const { error } = await sb.rpc('vtfz_dispo_reject_request_v2', {
+    p_request_id: requestId,
+    p_token: token,
+    p_reason: cleanReason
+  });
+  btn.disabled = false;
+
+  if (error) {
+    setMsg('requestsMsg', 'Abweisung fehlgeschlagen: ' + error.message, true);
+    return;
+  }
+  setMsg('requestsMsg', 'Anfrage abgewiesen.');
+  await refreshAll();
+}
+
+// ===== Start =====
+async function refreshAll() {
+  await Promise.all([loadRequests(), loadSlots(), loadSpecial()]);
+}
+
+refreshAll();
 </script>
 </body>
 </html>
