@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>V-Tfz Abstellung Mannheim Rbf</title>
 <style>
 :root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--primary:#1565c0;
@@ -10,6 +10,7 @@
 body.dark{--bg:#0b1220;--card:#131c2e;--text:#e5e7eb;--muted:#94a3b8;--border:#263247;--primary:#3b82f6;
 --frei-bg:#0f3d2b;--frei-tx:#86efac;--belegt-bg:#1e3a66;--belegt-tx:#93c5fd;--res-bg:#4a3a10;--res-tx:#fde68a;--ges-bg:#4c1d1d;--ges-tx:#fca5a5;}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
 header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
 h1{font-size:20px;margin:0}h2{font-size:18px;margin:0}h3,h4{margin:0}
@@ -23,8 +24,8 @@ h1{font-size:20px;margin:0}h2{font-size:18px;margin:0}h3,h4{margin:0}
 .btn.sm{padding:5px 10px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .pill{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card)}
-main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+main{max-width:1280px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
 .card-head,.top-row,.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .card-head{padding-bottom:12px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -66,7 +67,45 @@ main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:60}
 .hint-audio{font-size:12px;color:#b45309}
 .conn{font-size:13px;color:#b91c1c}
-@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
+.tile,.other,.req,.hist li,.dialog{overflow-wrap:anywhere}
+.st-abgewiesen{background:var(--ges-bg);color:var(--ges-tx)}
+/* Tablet: Plätze umbrechen statt seitlich scrollen */
+@media(max-width:1099px){
+  .track{flex-wrap:wrap;overflow:visible}
+  .tile{flex:1 0 118px;max-width:180px}
+}
+@media(min-width:1100px){
+  .tile{flex:1 1 0;width:auto;min-width:0;max-width:130px}
+}
+/* Touch-Bedienung: große Flächen */
+@media(pointer:coarse){
+  .btn,.btn.sm{min-height:44px}
+  .hint{display:none}
+  .form input:not([type=checkbox]),.form select,.form textarea{min-height:44px;font-size:16px}
+  .form input[type=checkbox]{width:22px;height:22px}
+}
+/* Handy */
+@media(max-width:599px){
+  header{position:static;padding:12px}
+  h1{font-size:17px}
+  .menu{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .menu .pill{grid-column:1/-1;border-radius:10px}
+  main{padding:10px;gap:12px}
+  .card{padding:12px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .top-row .btn{width:100%}
+  .track{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tile{width:auto;min-width:0;max-width:none;min-height:104px}
+  .marker{grid-column:1/-1;min-height:0;min-width:0;padding:6px}
+  .hint,.arrow{display:none}
+  .form input:not([type=checkbox]),.form select,.form textarea{font-size:16px}
+  #userArea .btn{width:100%}
+  #modal{align-items:flex-end;padding:0}
+  .dialog{width:100%;border-radius:16px 16px 0 0;max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .actions .btn{flex:1}
+  #toast{width:calc(100% - 24px);text-align:center;bottom:calc(12px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -127,7 +166,6 @@ main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
           <h3>Buchungshistorie</h3>
           <div class="muted small">Die letzten 100 Ein- und Ausbuchungen</div>
         </div>
-        <button class="btn" id="btnRefresh">↻ Aktualisieren</button>
       </div>
       <div id="history"></div>
     </section>
@@ -173,33 +211,31 @@ main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
     </div>
   </section>
 
-  <div class="muted small">Stand: Daten aus Supabase · Impressum: Betreiber / Adresse / E-Mail eintragen</div>
+  <div class="muted small">Stand: Daten aus Firebase · Impressum: Betreiber / Adresse / E-Mail eintragen</div>
 </main>
 
 <div id="modal"></div>
 <div id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-/* ===== Konfiguration ===== */
-const SB_URL = 'https://lpcgcmxuslaetlgtxzfs.supabase.co';
-const SB_KEY = 'sb_publishable_9KVjAV4KehTzuwTCcxlAuQ_6U9CNZ4y';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, initializeAuth, browserSessionPersistence, signInAnonymously, signInWithEmailAndPassword, signOut }
+  from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDocs, setDoc, updateDoc,
+  deleteDoc, addDoc, runTransaction, writeBatch, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-// RPC-Namen. Parameter siehe Hinweise unter der Seite.
-const RPC = {
-  state: 'vtfz_public_state',
-  dispoLogin: 'vtfz_dispo_login',
-  dispoLogout: 'vtfz_dispo_logout',
-  setPlace: 'vtfz_set_place',
-  clearPlace: 'vtfz_clear_place',
-  createRequest: 'vtfz_create_request',
-  answerRequest: 'vtfz_dispo_answer_request',
-  rejectRequest: 'vtfz_dispo_reject_request_v2',
-  reset: 'vtfz_reset_all'
+/* ===== Konfiguration: hier die Werte aus den Firebase-Projekteinstellungen eintragen ===== */
+const firebaseConfig = {
+  apiKey: 'HIER_EINTRAGEN',
+  authDomain: 'HIER_EINTRAGEN',
+  projectId: 'HIER_EINTRAGEN',
+  appId: 'HIER_EINTRAGEN'
 };
+// Diesen Benutzer in Firebase Authentication anlegen. Das Kennwort steht NICHT im Code.
+const DISPO_EMAIL = 'dispo@vtfz.example';
+const STALE_MS = 10 * 60 * 1000, MAX_MS = 12 * 60 * 60 * 1000, BEAT_MS = 60 * 1000;
 const MUTE_MS = 5 * 60 * 1000;
-const POLL_MS = 15000;
 
 /* ===== Gleisaufbau ===== */
 const T = id => ({ t: id });
@@ -215,11 +251,7 @@ const TRACKS = [
 ];
 const ALL = TRACKS.flatMap(tr => tr.items.filter(i => i.t).map(i => ({ id: i.t, gleis: tr.id })));
 const STATUS_LABEL = { frei: 'Frei', belegt: 'Belegt', reserviert: 'Reserviert', gesperrt: 'Gesperrt' };
-const REQ_LABEL = { offen: 'Offen', bearbeitung: 'In Bearbeitung', beantwortet: 'Antwort liegt vor', quittiert: 'Erledigt' };
-// Datenbankwerte -> Anzeige. Ergänzen, falls weitere Werte vorkommen.
-const SLOT_MAP = { free: 'frei', frei: 'frei', occupied: 'belegt', belegt: 'belegt', reserved: 'reserviert', reserviert: 'reserviert', blocked: 'gesperrt', gesperrt: 'gesperrt' };
-const REQ_MAP = { open: 'offen', offen: 'offen', assigned: 'beantwortet', answered: 'beantwortet', done: 'quittiert' };
-
+const REQ_LABEL = { offen: 'Offen', beantwortet: 'Antwort liegt vor', abgewiesen: 'Abgewiesen', quittiert: 'Erledigt' };
 /* ===== Hilfsfunktionen ===== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -229,7 +261,6 @@ function fmtInput(el) { el.value = fmtTfz(el.value.replace(/\D/g, '').slice(0, 6
 function hhmm(ts) { return new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
 function dtStr(ts) { return new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
 function gleisOf(id) { return (ALL.find(a => a.id === id) || {}).gleis || ''; }
-function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 let tt;
 function toast(m) { const el = $('#toast'); el.textContent = m; el.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => el.style.display = 'none', 3200); }
 function setConn(m) { $('#connMsg').textContent = m || ''; }
@@ -245,15 +276,13 @@ function modalOpen() { return $('#modal').classList.contains('open'); }
 
 /* ===== Zustand ===== */
 let S = { slots: {}, others: [], history: [], requests: [], dispo: null };
-let DTOKEN = sessionStorage.getItem('vtfz-dispo-token') || '';
-const MY_REQ_KEY = 'vtfz-my-requests';
-const myReqIds = () => JSON.parse(sessionStorage.getItem(MY_REQ_KEY) || '[]');
-const addMyReq = id => sessionStorage.setItem(MY_REQ_KEY, JSON.stringify([...myReqIds(), id]));
-const ackedIds = () => JSON.parse(localStorage.getItem('vtfz-acked') || '[]');
-function ack(id) { localStorage.setItem('vtfz-acked', JSON.stringify([...ackedIds(), id])); }
+let SID = sessionStorage.getItem('vtfz-dispo-sid') || '';
 const mutedUntil = {};
+// Zwei getrennte Anmeldungen: jeder Besucher anonym, die Dispo zusätzlich mit Kennwort
+let authU, authD, dbU, dbD;
+let statusDoc = null, ownReqs = [], allReqs = [], stopDispo = null;
 
-function isDispo() { return !!DTOKEN && !!S.dispo; }
+function isDispo() { return !!SID && !!authD && !!authD.currentUser && !!S.dispo && S.dispo.sid === SID; }
 function isLocked() { return !!S.dispo && !isDispo(); }
 function guardBook() {
   if (!isLocked()) return true;
@@ -261,41 +290,104 @@ function guardBook() {
   return false;
 }
 function tileOf(id) { return S.slots[id] || { status: 'frei', tfz: '', dringend: false, bem: '' }; }
-function findPlace(d, exceptKey) {
-  for (const [k, v] of Object.entries(S.slots)) if (v.tfz === d && k !== exceptKey) return { label: `Gleis ${gleisOf(k)} · ${k}` };
-  const o = S.others.find(o => o.tfz === d && o.id !== exceptKey);
-  return o ? { label: 'Gleis ' + o.gleis } : null;
+const writeDb = () => isDispo() ? dbD : dbU;
+const millis = t => t && t.toMillis ? t.toMillis() : 0;
+
+function errText(e) {
+  const c = (e && e.code) || '';
+  if (c.includes('permission-denied')) return 'Nicht erlaubt (Disposition besetzt oder Daten inzwischen geändert).';
+  if (c.includes('invalid-credential') || c.includes('wrong-password')) return 'Kennwort falsch.';
+  if (c.includes('too-many-requests')) return 'Zu viele Versuche. Bitte später erneut.';
+  if (c.includes('unavailable') || c.includes('network')) return 'Keine Verbindung.';
+  return (e && e.message) || 'Fehler';
+}
+async function run(job) {
+  try { await job(); return true; } catch (e) { toast(errText(e)); return false; }
+}
+// Doppeltes Absenden verhindern
+async function once(btn, job) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try { await job(); } finally { btn.disabled = false; }
 }
 
-/* ===== Laden aus Supabase ===== */
-async function loadState() {
-  const { data, error } = await sb.rpc(RPC.state);
-  if (error) { setConn('Verbindungsfehler: ' + error.message); return; }
-  setConn('');
-  const slots = {};
-  for (const r of data.slots || []) {
-    slots[String(r.id)] = { status: SLOT_MAP[r.status] || 'frei', tfz: clean(r.loco), dringend: !!r.urgent, bem: r.note || '' };
-  }
-  S = {
-    slots,
-    others: (data.special || []).map(r => ({
-      id: String(r.id), gleis: r.track || '', status: SLOT_MAP[r.status] || 'frei',
-      tfz: clean(r.loco), dringend: !!r.urgent, bemerkung: r.note || ''
-    })),
-    history: (data.history || []).map(h => ({ ts: new Date(h.created_at).getTime() || Date.now(), text: h.text || '' })),
-    requests: (data.requests || []).map(r => ({
-      id: String(r.id),
-      type: r.request_type === 'ausgabe' ? 'ausgabe' : 'abstellen',
-      tfz: clean(r.tfz), fahrleistung: r.fahrleistung || '',
-      schicht: r.schicht || '', dienstbeginn: r.dienstbeginn || '',
-      createdAt: new Date(r.created_at).getTime() || Date.now(),
-      status: REQ_MAP[r.status] || 'offen', answer: r.answer || ''
-    })),
-    dispo: data.dispo || null
-  };
-  // Token ist nicht mehr gültig, wenn die Disposition inzwischen abgemeldet wurde
-  if (DTOKEN && !S.dispo) { DTOKEN = ''; sessionStorage.removeItem('vtfz-dispo-token'); }
+/* ===== Daten live aus Firestore ===== */
+function refreshDispo() {
+  const d = statusDoc, now = Date.now();
+  S.dispo = d && now - millis(d.lastSeen) < STALE_MS && now - millis(d.since) < MAX_MS
+    ? { arbeitsplatz: d.arbeitsplatz, rufnummer: d.rufnummer, sid: d.sid } : null;
+}
+function update() {
+  refreshDispo();
+  S.requests = (isDispo() ? allReqs : ownReqs).slice().sort((a, b) => a.createdAt - b.createdAt);
   render();
+}
+const listenError = e => setConn('Verbindungsfehler: ' + errText(e));
+const toReq = d => { const r = d.data({ serverTimestamps: 'estimate' }); return { ...r, id: d.id, createdAt: millis(r.createdAt) }; };
+
+function listen() {
+  onSnapshot(doc(dbU, 'status', 'dispo'), s => {
+    statusDoc = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null;
+    setConn('');
+    // Anmeldung wurde übernommen oder beendet
+    if (SID && stopDispo && (!statusDoc || statusDoc.sid !== SID)) { endDispo(); toast('Dispo-Anmeldung wurde beendet oder übernommen.'); }
+    update();
+  }, listenError);
+  onSnapshot(collection(dbU, 'places'), snap => {
+    const slots = {}, others = [];
+    snap.docs.forEach(d => {
+      const r = d.data();
+      const v = { id: d.id, gleis: r.track, status: r.status, tfz: r.tfz, dringend: r.urgent, bem: r.note, bemerkung: r.note };
+      if (r.kind === 'regular') slots[d.id] = v; else others.push(v);
+    });
+    S.slots = slots; S.others = others; update();
+  }, listenError);
+  onSnapshot(query(collection(dbU, 'history'), orderBy('at', 'desc'), limit(100)), snap => {
+    S.history = snap.docs.map(d => { const h = d.data({ serverTimestamps: 'estimate' }); return { ts: millis(h.at), text: h.text }; });
+    update();
+  }, listenError);
+  onSnapshot(query(collection(dbU, 'requests'), where('owner', '==', authU.currentUser.uid)),
+    snap => { ownReqs = snap.docs.map(toReq); update(); }, listenError);
+}
+
+/* ===== Dispo-Sitzung ===== */
+function startDispo() {
+  const stopReqs = onSnapshot(query(collection(dbD, 'requests'), orderBy('createdAt', 'desc'), limit(60)),
+    snap => { allReqs = snap.docs.map(toReq); update(); }, listenError);
+  const beat = () => {
+    if (statusDoc && Date.now() - millis(statusDoc.since) >= MAX_MS) return logout();
+    updateDoc(doc(dbD, 'status', 'dispo'), { lastSeen: serverTimestamp() }).catch(() => {});
+  };
+  const timer = setInterval(beat, BEAT_MS);
+  const wake = () => { if (!document.hidden) beat(); };
+  document.addEventListener('visibilitychange', wake);
+  stopDispo = () => { stopReqs(); clearInterval(timer); document.removeEventListener('visibilitychange', wake); };
+}
+function endDispo() {
+  if (stopDispo) stopDispo();
+  stopDispo = null; SID = ''; allReqs = [];
+  sessionStorage.removeItem('vtfz-dispo-sid');
+  signOut(authD).catch(() => {});
+}
+async function logout() {
+  const ok = await run(() => deleteDoc(doc(dbD, 'status', 'dispo')));
+  if (ok) { endDispo(); toast('Abgemeldet'); update(); }
+}
+
+async function init() {
+  if (Object.values(firebaseConfig).some(v => v.startsWith('HIER'))) {
+    setConn('Firebase ist noch nicht eingerichtet: bitte firebaseConfig in der index.html eintragen.'); return;
+  }
+  const appU = initializeApp(firebaseConfig);
+  const appD = initializeApp(firebaseConfig, 'dispo');
+  authU = getAuth(appU);
+  authD = initializeAuth(appD, { persistence: browserSessionPersistence });
+  dbU = getFirestore(appU); dbD = getFirestore(appD);
+  await authU.authStateReady();
+  if (!authU.currentUser) await signInAnonymously(authU);
+  await authD.authStateReady();
+  if (SID && authD.currentUser) startDispo();
+  listen();
 }
 
 /* ===== Rendering ===== */
@@ -314,6 +406,7 @@ function renderHeader() {
   $('#btnNight').textContent = document.body.classList.contains('dark') ? '☀️ Hellmodus' : '🌙 Nachtmodus';
   $('#dispoBadge').textContent = d ? 'Besetzt' : 'Unbesetzt';
   $('#btnReset').hidden = isLocked();
+  $('#btnNight').setAttribute('aria-pressed', document.body.classList.contains('dark'));
 }
 
 function renderStats() {
@@ -392,14 +485,14 @@ function renderDispoArea() {
     : 'Aktuell keine Disposition angemeldet – Sie können direkt in alle Gleise einbuchen.';
   $('#btnReqAbstell').disabled = !S.dispo;
   $('#btnReqAusgabe').disabled = !S.dispo;
-  const mine = S.requests.filter(r => myReqIds().includes(r.id)).slice(-5).reverse();
-  $('#myReqs').innerHTML = mine.map(r => `<div class="small" style="margin-top:6px">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)} · ${REQ_LABEL[r.status]}</div>`).join('');
+  const mine = S.requests.slice(-5).reverse();
+  $('#myReqs').innerHTML = mine.map(r => `<div class="small" style="margin-top:6px">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)} · ${REQ_LABEL[r.status]}${r.answer ? '<br>' + esc(r.answer) : ''}</div>`).join('');
 }
 
 function renderInbox() {
   const t = Date.now();
-  const open = S.requests.filter(r => r.status === 'offen' || r.status === 'bearbeitung').sort((a, b) => a.createdAt - b.createdAt);
-  const done = S.requests.filter(r => r.status === 'beantwortet' || r.status === 'quittiert').slice(-10).reverse();
+  const open = S.requests.filter(r => r.status === 'offen').sort((a, b) => a.createdAt - b.createdAt);
+  const done = S.requests.filter(r => r.status !== 'offen').slice(-10).reverse();
   $('#inbox').innerHTML =
     (open.length ? open.map(r => reqCard(r, t)).join('') : '<p class="muted small">Keine offenen Anfragen.</p>') +
     (done.length ? '<h4 style="margin:14px 0 8px">Zuletzt beantwortet</h4>' + done.map(r => reqCard(r, t)).join('') : '');
@@ -421,7 +514,7 @@ function reqCard(r, t) {
   } else if (r.status === 'beantwortet') {
     ctrl = `<span class="small muted">Wartet auf Bestätigung</span>`;
   } else {
-    ctrl = `<span class="small muted">Erledigt</span>`;
+    ctrl = `<span class="small muted">${REQ_LABEL[r.status]}</span>`;
   }
   return `<div class="req ${r.status === 'offen' ? 'req-open' : ''}">
     <div>
@@ -434,7 +527,7 @@ function reqCard(r, t) {
 }
 
 /* ===== Buchung ===== */
-function openBooking({ slotId = null, otherId = null, request = null } = {}) {
+function openBooking({ slotId = null, otherId = null, request = null, art = 'regulaer' } = {}) {
   if (!guardBook()) return;
   const eOther = otherId ? S.others.find(o => o.id === otherId) : null;
   const eSlot = !eOther && slotId && S.slots[slotId] ? slotId : null;
@@ -442,7 +535,7 @@ function openBooking({ slotId = null, otherId = null, request = null } = {}) {
   let cur;
   if (eOther) cur = { art: 'andere', platz: '', gleis: eOther.gleis, status: eOther.status, tfz: eOther.tfz, dringend: eOther.dringend, bem: eOther.bemerkung };
   else if (eSlot) { const v = S.slots[eSlot]; cur = { art: 'regulaer', platz: eSlot, gleis: '', status: v.status, tfz: v.tfz, dringend: v.dringend, bem: v.bem }; }
-  else cur = { art: 'regulaer', platz: '', gleis: '', status: 'belegt', tfz: request ? request.tfz : '', dringend: false, bem: request && request.fahrleistung ? 'Fahrleistung: ' + request.fahrleistung : '' };
+  else cur = { art, platz: slotId || '', gleis: '', status: 'belegt', tfz: request ? request.tfz : '', dringend: false, bem: request && request.fahrleistung ? 'Fahrleistung: ' + request.fahrleistung : '' };
 
   const platzOpts = '<option value="">– bitte wählen –</option>' + ALL
     .filter(a => tileOf(a.id).status === 'frei' || a.id === cur.platz)
@@ -484,71 +577,97 @@ function openBooking({ slotId = null, otherId = null, request = null } = {}) {
     f.art.addEventListener('change', toggle);
     f.tfz.addEventListener('input', () => fmtInput(f.tfz));
 
-    const oldKey = eSlot || (eOther ? eOther.id : null);
-    const oldKind = eSlot ? 'regular' : 'other';
+    const old = eSlot ? S.slots[eSlot] : eOther;
+    const oldId = old ? old.id : null;
 
     const freeBtn = dlg.querySelector('#bkFree');
-    if (freeBtn) freeBtn.addEventListener('click', async () => {
+    if (freeBtn) freeBtn.addEventListener('click', () => once(freeBtn, async () => {
       if (!guardBook() || !confirm('Abstellung wirklich ausbuchen?')) return;
-      const { error } = await sb.rpc(RPC.clearPlace, { p_kind: oldKind, p_id: oldKey, p_token: DTOKEN || null });
-      if (error) return toast('Fehler: ' + error.message);
-      closeModal(); toast('Ausgebucht'); await loadState();
-    });
+      if (await run(() => clearPlace(oldId))) { closeModal(); toast('Ausgebucht'); }
+    }));
 
-    f.addEventListener('submit', async e => {
+    f.addEventListener('submit', e => {
       e.preventDefault();
-      if (!guardBook()) return;
-      const art = f.art.value, status = f.status.value;
-      const digits = clean(f.tfz.value);
-      const bem = f.bem.value.trim(), dringend = f.dringend.checked;
-      if (digits && !/^\d{6}$/.test(digits)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-      if ((status === 'belegt' || status === 'reserviert') && !digits) return toast('Bitte TFZ-Nummer eingeben.');
-
-      let platz = null, gleis = null;
-      if (art === 'regulaer') {
-        platz = f.platz.value;
-        if (!platz) return toast('Bitte Stellplatz wählen.');
-        if (tileOf(platz).status !== 'frei' && platz !== eSlot) return toast('Stellplatz ist bereits belegt.');
-      } else {
-        gleis = f.gleis.value.trim();
-        if (!gleis) return toast('Bitte Gleis eingeben.');
-      }
-      if (digits && status !== 'frei') {
-        const dup = findPlace(digits, oldKey);
-        if (dup) return toast(`Diese TFZ-Nummer ist bereits abgestellt (${dup.label}).`);
-      }
-
-      // Alte Position freigeben, wenn sie sich geändert hat
-      const newKey = art === 'regulaer' ? platz : (eOther ? eOther.id : null);
-      if (isEdit && (oldKey !== newKey || oldKind !== (art === 'regulaer' ? 'regular' : 'other'))) {
-        const { error: ce } = await sb.rpc(RPC.clearPlace, { p_kind: oldKind, p_id: oldKey, p_token: DTOKEN || null });
-        if (ce) return toast('Fehler beim Freigeben: ' + ce.message);
-      }
-
-      const { error } = await sb.rpc(RPC.setPlace, {
-        p_kind: art === 'regulaer' ? 'regular' : 'other',
-        p_id: art === 'regulaer' ? platz : (eOther ? eOther.id : null),
-        p_track: art === 'regulaer' ? gleisOf(platz) : gleis,
-        p_status: status,
-        p_tfz: digits || null,
-        p_urgent: dringend,
-        p_note: bem || null,
-        p_token: DTOKEN || null
+      once(f.querySelector('[type=submit]'), async () => {
+        if (!guardBook()) return;
+        const art = f.art.value, status = f.status.value;
+        const digits = clean(f.tfz.value);
+        if (digits && !/^\d{6}$/.test(digits)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
+        if (art === 'regulaer' && !f.platz.value) return toast('Bitte Stellplatz wählen.');
+        const regular = art === 'regulaer';
+        const entry = {
+          kind: regular ? 'regular' : 'other',
+          slot: regular ? f.platz.value : null,
+          track: regular ? gleisOf(f.platz.value) : f.gleis.value.trim().slice(0, 40),
+          status, tfz: status === 'frei' ? '' : digits,
+          urgent: f.dringend.checked, note: f.bem.value.trim().slice(0, 200)
+        };
+        if (!entry.track) return toast('Bitte Gleis eingeben.');
+        if ((status === 'belegt' || status === 'reserviert') && !digits) return toast('Bitte TFZ-Nummer eingeben.');
+        if (!regular && status === 'frei') return toast('In anderen Gleisen bitte „Ausbuchen“ statt Status Frei.');
+        const extra = f.zusatz ? f.zusatz.value.trim().slice(0, 100) : '';
+        if (await run(() => savePlace(oldId, entry, request, extra))) { closeModal(); toast('Gespeichert'); }
       });
-      if (error) return toast('Fehler: ' + error.message);
-
-      if (request) {
-        const z = f.zusatz ? f.zusatz.value.trim() : '';
-        const where = art === 'regulaer' ? `${gleisOf(platz)} · ${platz}` : `Gleis ${gleis}`;
-        const { error: ae } = await sb.rpc(RPC.answerRequest, {
-          p_request_id: request.id,
-          p_answer: `Tfz ${fmtTfz(digits)} → ${where} (${STATUS_LABEL[status]})${z ? '. ' + z : ''}`,
-          p_token: DTOKEN || null
-        });
-        if (ae) return toast('Platz gespeichert, Antwort fehlgeschlagen: ' + ae.message);
-      }
-      closeModal(); toast('Gespeichert'); await loadState();
     });
+  });
+}
+
+const label = (kind, track, id) => kind === 'regular' ? `Gleis ${track} · ${id}` : `Gleis ${track}`;
+const tfzName = t => t ? 'Tfz ' + fmtTfz(t) : 'Ohne Tfz';
+function addHistory(tx, db, text) {
+  tx.set(doc(collection(db, 'history')), { at: serverTimestamp(), text: text.slice(0, 200) });
+}
+
+// Anlegen, Ändern, Umsetzen und Antworten in EINER Transaktion: alles oder nichts
+function savePlace(oldId, e, request, extra) {
+  const db = writeDb();
+  const id = e.kind === 'regular' ? e.slot
+    : (oldId && oldId.startsWith('x_') ? oldId : 'x_' + doc(collection(db, 'places')).id);
+  return runTransaction(db, async tx => {
+    const ref = doc(db, 'places', id);
+    const oldRef = oldId ? doc(db, 'places', oldId) : null;
+    const oldSnap = oldRef ? await tx.get(oldRef) : null;
+    if (oldRef && !oldSnap.exists()) throw new Error('Eintrag wurde inzwischen geändert. Bitte neu öffnen.');
+    const old = oldSnap ? oldSnap.data() : null;
+    if (id !== oldId && (await tx.get(ref)).exists()) {
+      const t = (await tx.get(ref)).data();
+      if (t.status !== 'frei') throw new Error('Stellplatz ist bereits belegt.');
+    }
+    const lock = e.tfz ? await tx.get(doc(db, 'tfz', e.tfz)) : null;
+    if (lock && lock.exists() && lock.data().place !== oldId && lock.data().place !== id) {
+      const o = await tx.get(doc(db, 'places', lock.data().place));
+      if (o.exists() && o.data().tfz === e.tfz)
+        throw new Error(`Diese TFZ-Nummer ist bereits abgestellt (${label(o.data().kind, o.data().track, o.id)}).`);
+    }
+    // ab hier nur noch schreiben
+    if (oldRef && oldId !== id) tx.delete(oldRef);
+    if (old && old.tfz && old.tfz !== e.tfz) tx.delete(doc(db, 'tfz', old.tfz));
+    // Ein freier Platz ohne Bemerkung braucht keinen Eintrag
+    if (e.status === 'frei' && !e.note && !e.urgent) tx.delete(ref);
+    else tx.set(ref, { kind: e.kind, track: e.track, status: e.status, tfz: e.tfz, urgent: e.urgent, note: e.note, updatedAt: serverTimestamp() });
+    if (e.tfz) tx.set(doc(db, 'tfz', e.tfz), { place: id });
+    const now = label(e.kind, e.track, id);
+    const before = old ? label(old.kind, old.track, oldId) : null;
+    addHistory(tx, db, before && before !== now
+      ? `${tfzName(e.tfz)} umgesetzt: ${before} → ${now}`
+      : `${tfzName(e.tfz)} · ${now} · ${STATUS_LABEL[e.status]}`);
+    if (request) tx.update(doc(db, 'requests', request.id), {
+      status: 'beantwortet',
+      answer: `${tfzName(e.tfz)} → ${now} (${STATUS_LABEL[e.status]})${extra ? '. ' + extra : ''}`
+    });
+  });
+}
+
+function clearPlace(id) {
+  const db = writeDb();
+  return runTransaction(db, async tx => {
+    const ref = doc(db, 'places', id);
+    const s = await tx.get(ref);
+    if (!s.exists()) throw new Error('Eintrag ist bereits ausgebucht.');
+    const v = s.data();
+    tx.delete(ref);
+    if (v.tfz) tx.delete(doc(db, 'tfz', v.tfz));
+    addHistory(tx, db, `${v.tfz ? tfzName(v.tfz) : 'Eintrag'} ausgebucht · ${label(v.kind, v.track, id)}`);
   });
 }
 
@@ -570,31 +689,32 @@ function openAusgabe(r) {
     </form>`, dlg => {
     const f = dlg.querySelector('#auForm');
     f.tfz.addEventListener('input', () => fmtInput(f.tfz));
-    f.addEventListener('submit', async e => {
+    f.addEventListener('submit', e => {
       e.preventDefault();
-      const d = clean(f.tfz.value);
-      if (!/^\d{6}$/.test(d)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-      const { error } = await sb.rpc(RPC.answerRequest, {
-        p_request_id: r.id,
-        p_answer: `Tfz ${fmtTfz(d)}: ${f.txt.value.trim() || 'zur Ausgabe bereitgestellt.'}`,
-        p_token: DTOKEN || null
+      once(f.querySelector('[type=submit]'), async () => {
+        const d = clean(f.tfz.value);
+        if (!/^\d{6}$/.test(d)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
+        const text = `Tfz ${fmtTfz(d)}: ${f.txt.value.trim() || 'zur Ausgabe bereitgestellt.'}`.slice(0, 300);
+        if (await run(() => answer(r.id, 'beantwortet', text))) { closeModal(); toast('Antwort gesendet'); }
       });
-      if (error) return toast('Fehler: ' + error.message);
-      closeModal(); toast('Antwort gesendet'); await loadState();
     });
   });
 }
+const answer = (id, status, text) => updateDoc(doc(dbD, 'requests', id), { status, answer: text });
 
 function checkResponses() {
   if (isDispo() || modalOpen()) return;
-  const r = S.requests.find(x => myReqIds().includes(x.id) && x.status === 'beantwortet' && !ackedIds().includes(x.id));
+  const r = S.requests.find(x => (x.status === 'beantwortet' || x.status === 'abgewiesen'));
   if (!r) return;
   openModal(`
     <h3>Antwort der Disposition</h3>
     <p class="muted small">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)}</p>
     <p>${esc(r.answer)}</p>
     <div class="actions"><button class="btn primary" id="okBtn">Okay</button></div>`, dlg => {
-    dlg.querySelector('#okBtn').onclick = () => { ack(r.id); closeModal(); render(); };
+    const b = dlg.querySelector('#okBtn');
+    b.onclick = () => once(b, async () => {
+      if (await run(() => updateDoc(doc(dbU, 'requests', r.id), { status: 'quittiert' }))) { closeModal(); update(); }
+    });
   }, true);
 }
 
@@ -635,23 +755,33 @@ function processReq(id) {
 }
 
 function rejectReq(id) {
-  const reason = prompt('Grund der Abweisung (Pflicht):');
-  if (reason === null) return;
-  if (!reason.trim()) return toast('Ein Grund ist Pflicht.');
-  sb.rpc(RPC.rejectRequest, { p_request_id: id, p_token: DTOKEN, p_reason: reason.trim() })
-    .then(({ error }) => {
-      if (error) return toast('Abweisung fehlgeschlagen: ' + error.message);
-      toast('Anfrage abgewiesen'); loadState();
+  openModal(`
+    <div class="dlg-head"><h3>Anfrage abweisen</h3><button class="btn sm" data-close>✕</button></div>
+    <form id="rjForm" class="form">
+      <label>Grund (Pflicht)</label>
+      <textarea name="grund" rows="3" maxlength="250"></textarea>
+      <div class="actions">
+        <button type="button" class="btn" data-close>Abbrechen</button>
+        <button type="submit" class="btn danger">Abweisen</button>
+      </div>
+    </form>`, dlg => {
+    const f = dlg.querySelector('#rjForm');
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      once(f.querySelector('[type=submit]'), async () => {
+        const grund = f.grund.value.trim();
+        if (!grund) return toast('Ein Grund ist Pflicht.');
+        if (await run(() => answer(id, 'abgewiesen', 'Abgewiesen: ' + grund))) { closeModal(); toast('Anfrage abgewiesen'); }
+      });
     });
+  });
 }
 
 async function delOther(id) {
   if (!guardBook()) return;
   const o = S.others.find(x => x.id === id);
   if (!o || !confirm(`Abstellung Tfz ${fmtTfz(o.tfz) || '–'} aus Gleis ${o.gleis} löschen?`)) return;
-  const { error } = await sb.rpc(RPC.clearPlace, { p_kind: 'other', p_id: id, p_token: DTOKEN || null });
-  if (error) return toast('Fehler: ' + error.message);
-  toast('Gelöscht'); await loadState();
+  if (await run(() => clearPlace(id))) toast('Gelöscht');
 }
 
 /* ===== Dispo-Anmeldung ===== */
@@ -663,28 +793,38 @@ function openLogin() {
     </div>
     <form id="loginForm" class="form">
       <label>1. Kennwort</label>
-      <input type="password" name="kw">
+      <input type="password" name="kw" autocomplete="current-password">
       <label>2. Arbeitsplatzbezeichnung</label>
-      <input name="ap" placeholder="z. B. V-Tfz Dispo, Dispo A, Dispo E">
+      <input name="ap" maxlength="40" placeholder="z. B. V-Tfz Dispo, Dispo A, Dispo E">
       <label>3. Rufnummer</label>
-      <input name="tel" placeholder="z. B. 4711">
+      <input name="tel" maxlength="30" inputmode="tel" placeholder="z. B. 4711">
       <div class="actions">
         <button type="button" class="btn" data-close>Abbrechen</button>
         <button type="submit" class="btn primary">Anmelden</button>
       </div>
     </form>`, dlg => {
-    dlg.querySelector('#loginForm').addEventListener('submit', async e => {
+    const f = dlg.querySelector('#loginForm');
+    f.addEventListener('submit', e => {
       e.preventDefault();
-      const f = e.target;
-      const ap = f.ap.value.trim(), tel = f.tel.value.trim();
-      if (!ap || !tel) return toast('Bitte Arbeitsplatz und Rufnummer eingeben.');
-      // Das Kennwort wird serverseitig geprüft und nicht im Code gespeichert.
-      const { data, error } = await sb.rpc(RPC.dispoLogin, { p_password: f.kw.value, p_workplace: ap, p_phone: tel });
-      if (error) return toast(error.message.includes('besetzt') ? 'Disposition ist bereits angemeldet.' : 'Anmeldung fehlgeschlagen: ' + error.message);
-      DTOKEN = data;
-      sessionStorage.setItem('vtfz-dispo-token', DTOKEN);
-      ensureAudio();
-      closeModal(); toast('Angemeldet als ' + ap); await loadState();
+      once(f.querySelector('[type=submit]'), async () => {
+        const ap = f.ap.value.trim(), tel = f.tel.value.trim();
+        if (!ap || !tel) return toast('Bitte Arbeitsplatz und Rufnummer eingeben.');
+        await run(async () => {
+          await signInWithEmailAndPassword(authD, DISPO_EMAIL, f.kw.value);
+          const ref = doc(dbD, 'status', 'dispo');
+          const cur = await getDoc(ref);
+          if (cur.exists() && Date.now() - millis(cur.data().lastSeen) < STALE_MS
+              && !confirm('Disposition ist besetzt. Anmeldung übernehmen?')) { await signOut(authD); return; }
+          const sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          if (stopDispo) stopDispo();
+          try {
+            SID = sid; sessionStorage.setItem('vtfz-dispo-sid', sid);
+            await setDoc(ref, { sid, arbeitsplatz: ap, rufnummer: tel, since: serverTimestamp(), lastSeen: serverTimestamp() });
+          } catch (e) { endDispo(); throw e; }
+          startDispo(); ensureAudio();
+          closeModal(); toast('Angemeldet als ' + ap); update();
+        });
+      });
     });
   });
 }
@@ -700,7 +840,7 @@ document.addEventListener('click', e => {
   const pr = t.closest('[data-process]'); if (pr) return processReq(pr.dataset.process);
   const rj = t.closest('[data-reject]'); if (rj) return rejectReq(rj.dataset.reject);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-tile]')) e.target.click(); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-tile]')) { e.preventDefault(); e.target.click(); } });
 
 $('#modal').addEventListener('click', e => {
   const m = $('#modal');
@@ -708,8 +848,7 @@ $('#modal').addEventListener('click', e => {
 });
 
 $('#btnNew').onclick = () => { if (guardBook()) openBooking({}); };
-$('#btnOther').onclick = () => { if (guardBook()) openBooking({}); };
-$('#btnRefresh').onclick = () => loadState();
+$('#btnOther').onclick = () => { if (guardBook()) openBooking({ art: 'andere' }); };
 
 $('#btnNight').onclick = () => {
   const dark = !document.body.classList.contains('dark');
@@ -726,63 +865,73 @@ $('#btnReset').onclick = () => {
       <button class="btn sm" data-close>✕</button>
     </div>
     <form id="resetForm" class="form">
-      <label>Passwort</label>
-      <input type="password" name="pw">
+      <label>Dispo-Kennwort</label>
+      <input type="password" name="pw" autocomplete="current-password">
       <div class="actions">
         <button type="button" class="btn" data-close>Abbrechen</button>
         <button type="submit" class="btn danger">Endgültig zurücksetzen</button>
       </div>
     </form>`, dlg => {
-    dlg.querySelector('#resetForm').addEventListener('submit', async e => {
+    const f = dlg.querySelector('#resetForm');
+    f.addEventListener('submit', e => {
       e.preventDefault();
-      const { error } = await sb.rpc(RPC.reset, { p_password: e.target.pw.value, p_token: DTOKEN || null });
-      if (error) return toast('Zurücksetzen fehlgeschlagen: ' + error.message);
-      closeModal(); toast('Belegung zurückgesetzt'); await loadState();
+      once(f.querySelector('[type=submit]'), async () => {
+        if (await run(() => resetAll(f.pw.value))) { closeModal(); toast('Belegung zurückgesetzt'); }
+      });
     });
   });
 };
 
+// Immer mit Kennwort, auch wenn die Dispo schon angemeldet ist
+async function resetAll(pw) {
+  const wasDispo = isDispo();
+  await signInWithEmailAndPassword(authD, DISPO_EMAIL, pw);
+  try {
+    const batch = writeBatch(dbD);
+    for (const name of ['places', 'tfz']) (await getDocs(collection(dbD, name))).docs.forEach(d => batch.delete(d.ref));
+    addHistory(batch, dbD, 'Gesamte Belegung zurückgesetzt');
+    await batch.commit();
+  } finally { if (!wasDispo) await signOut(authD); }
+}
+
 $('#btnDispo').onclick = async () => {
   if (isDispo()) {
     if (!confirm('Dispo wirklich abmelden?')) return;
-    await sb.rpc(RPC.dispoLogout, { p_token: DTOKEN });
-    DTOKEN = ''; sessionStorage.removeItem('vtfz-dispo-token');
-    toast('Abgemeldet'); await loadState();
-    return;
+    return logout();
   }
   openLogin();
 };
 
 /* Nutzerformular */
 $('#reqTfz').addEventListener('input', () => fmtInput($('#reqTfz')));
-$('#btnReqAbstell').onclick = async () => {
-  if (!S.dispo) return toast('Keine Disposition angemeldet.');
+$('#btnReqAbstell').onclick = () => once($('#btnReqAbstell'), async () => {
   const tfz = clean($('#reqTfz').value);
   const fl = $('#reqFahr').value.trim();
   if (!/^\d{6}$/.test(tfz)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
   if (!fl) return toast('Bitte Fahrleistung angeben.');
-  const { data, error } = await sb.rpc(RPC.createRequest, { p_type: 'abstellen', p_tfz: tfz, p_info: fl, p_dienstbeginn: null });
-  if (error) return toast('Fehler: ' + error.message);
-  addMyReq(String(data));
+  if (!await run(() => sendRequest({ type: 'abstellen', tfz, fahrleistung: fl.slice(0, 100) }))) return;
   $('#reqTfz').value = ''; $('#reqFahr').value = '';
-  toast('Abstellanfrage gesendet'); await loadState();
-};
-$('#btnReqAusgabe').onclick = async () => {
-  if (!S.dispo) return toast('Keine Disposition angemeldet.');
+  toast('Abstellanfrage gesendet');
+});
+function sendRequest(data) {
+  return addDoc(collection(dbU, 'requests'), {
+    owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', ...data,
+    status: 'offen', answer: '', createdAt: serverTimestamp()
+  });
+}
+$('#btnReqAusgabe').onclick = () => once($('#btnReqAusgabe'), async () => {
   const schicht = $('#reqSchicht').value.trim();
   const dienst = $('#reqDienst').value;
   if (!schicht) return toast('Bitte Schichtnummer / Schichtbezeichnung angeben.');
   if (!dienst) return toast('Bitte Dienstbeginn angeben.');
-  const { data, error } = await sb.rpc(RPC.createRequest, { p_type: 'ausgabe', p_tfz: null, p_info: schicht, p_dienstbeginn: dienst });
-  if (error) return toast('Fehler: ' + error.message);
-  addMyReq(String(data));
+  if (!await run(() => sendRequest({ type: 'ausgabe', schicht: schicht.slice(0, 100), dienstbeginn: dienst }))) return;
   $('#reqSchicht').value = ''; $('#reqDienst').value = '';
-  toast('Ausgabeanfrage gesendet'); await loadState();
-};
+  toast('Ausgabeanfrage gesendet');
+});
 
-// Alle Daten regelmäßig neu laden
-loadState();
-setInterval(loadState, POLL_MS);
+// Ablauf der Dispo-Anmeldung auch ohne neue Daten bemerken
+setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 30000);
+init().catch(e => setConn('Start fehlgeschlagen: ' + errText(e)));
 </script>
 </body>
 </html>
