@@ -83,6 +83,20 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
   body.print-qr .dialog{box-shadow:none;max-height:none;width:100%;background:#fff;color:#000}
   body.print-qr .dialog button{display:none}
 }
+.planwrap{overflow-x:auto}
+#planSvg{width:100%;min-width:900px;height:auto;display:block;font-family:inherit}
+#planSvg .rail{stroke:var(--muted);stroke-width:3;fill:none}
+#planSvg .box{fill:var(--card);stroke:var(--muted);stroke-width:1.5}
+#planSvg .cap{fill:var(--muted);font-size:12px;font-weight:700}
+#planSvg .slot{cursor:pointer}
+#planSvg .slot rect{stroke-width:1.5}
+#planSvg .slot text{font-size:12px;text-anchor:middle}
+#planSvg .slot .num{font-size:14px;font-weight:700}
+#planSvg .frei rect{fill:var(--frei-bg);stroke:var(--frei-tx)}#planSvg .frei text{fill:var(--frei-tx)}
+#planSvg .belegt rect{fill:var(--belegt-bg);stroke:var(--belegt-tx)}#planSvg .belegt text{fill:var(--belegt-tx)}
+#planSvg .reserviert rect{fill:var(--res-bg);stroke:var(--res-tx)}#planSvg .reserviert text{fill:var(--res-tx)}
+#planSvg .gesperrt rect{fill:var(--ges-bg);stroke:var(--ges-tx)}#planSvg .gesperrt text{fill:var(--ges-tx)}
+#planSvg .slot.shut rect{stroke:#dc2626;stroke-width:4;stroke-dasharray:7 4}
 .st-abgewiesen{background:var(--ges-bg);color:var(--ges-tx)}
 /* Tablet: Plätze umbrechen statt seitlich scrollen */
 @media(max-width:1099px){
@@ -162,7 +176,15 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
       <span><span class="dot gesperrt"></span>Gesperrt</span>
     </div>
 
+    <div class="menu" role="group" aria-label="Ansicht">
+      <button class="btn" id="btnTiles">▦ Kacheln</button>
+      <button class="btn" id="btnPlan">🛤 Gleisplan</button>
+    </div>
     <div id="tracks" style="display:grid;gap:16px"></div>
+    <section class="card" id="plan" hidden>
+      <div class="planwrap" id="planWrap"></div>
+      <div class="muted small" style="margin-top:8px">Schematisch, nicht maßstäblich. Rot gestrichelt = zugestellt. Am Handy seitlich wischen.</div>
+    </section>
 
     <section class="card">
       <div class="card-head">
@@ -413,7 +435,7 @@ async function init() {
 
 /* ===== Rendering ===== */
 function render() {
-  renderHeader(); renderStats(); renderTracks(); renderOthers(); renderHistory(); renderDispoArea();
+  renderHeader(); renderStats(); renderTracks(); renderPlan(); renderOthers(); renderHistory(); renderDispoArea();
   $('#bookArea').hidden = isLocked();
   checkResponses();
 }
@@ -473,6 +495,66 @@ function renderTracks() {
     </section>`;
   }).join('');
   showTrack();
+}
+
+/* ===== Gleisplan ===== */
+let view = (() => { if (new URLSearchParams(location.search).get('gleis')) return 'tiles'; try { return localStorage.getItem('vtfz-view') || 'tiles'; } catch (e) { return 'tiles'; } })();
+function setView(v) { view = v; try { localStorage.setItem('vtfz-view', v); } catch (e) {} render(); }
+// Annahme zum Herausfahren: welche Plätze versperren den Weg? Jede Liste ist ein möglicher Ausweg.
+function ways(id) {
+  const m = id.match(/^(39W|40W)(\d)$/);
+  if (m) {
+    const n = +m[2], p = m[1];
+    const ids = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(p + i); return r; };
+    return [ids(n + 1, 9), ids(1, n - 1)]; // nach Westen oder über die Schiebebühne
+  }
+  if (id === '41W1') return [['41W2'], ['41Mitte']];
+  if (id === '42W2') return [['42W1']];
+  if (id === '42W3') return [['42W2', '42W1']];
+  return [[]];
+}
+const inTheWay = id => ['belegt', 'gesperrt'].includes(tileOf(id).status);
+const isShut = id => tileOf(id).status === 'belegt' && ways(id).every(w => w.some(inTheWay));
+
+function planSlot(id, x, y, w) {
+  const t = tileOf(id), shut = isShut(id), warn = t.dringend || t.defect || t.frist || t.tank === 'leer';
+  return `<g class="slot ${t.status}${shut ? ' shut' : ''}" data-tile="${id}" role="button" tabindex="0">
+    <title>${esc(`${id}: ${STATUS_LABEL[t.status]} ${fmtTfz(t.tfz)}${shut ? ' – zugestellt' : ''}`)}</title>
+    <rect x="${x}" y="${y - 22}" width="${w}" height="44" rx="7"/>
+    <text x="${x + w / 2}" y="${y - 6}">${id}${warn ? ' ⚠' : ''}</text>
+    <text class="num" x="${x + w / 2}" y="${y + 13}">${t.tfz ? esc(fmtTfz(t.tfz)) : (t.status === 'frei' ? '–' : STATUS_LABEL[t.status])}</text>
+  </g>`;
+}
+function renderPlan() {
+  $('#tracks').hidden = view === 'plan';
+  $('#plan').hidden = view !== 'plan';
+  $('#btnTiles').classList.toggle('primary', view !== 'plan');
+  $('#btnPlan').classList.toggle('primary', view === 'plan');
+  const Y = { a: 50, b: 120, c: 210, d: 300 };
+  const rail = d => `<path class="rail" d="${d}"/>`;
+  const cap = (x, y, t, anchor = 'middle') => `<text class="cap" x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`;
+  const nine = (p, y) => Array.from({ length: 9 }, (_, i) => planSlot(p + (9 - i), 150 + i * 86, y, 80)).join('');
+  const wrap = $('#planWrap'), left = wrap.scrollLeft;
+  wrap.innerHTML = `<svg id="planSvg" viewBox="0 0 1240 350">
+    ${rail(`M10 ${Y.c} H1225`)}
+    ${rail(`M55 ${Y.c} L80 ${Y.a} H935`)}
+    ${rail(`M108 ${Y.a} L135 ${Y.b} H935`)}
+    ${rail(`M180 ${Y.c} L560 ${Y.d}`)}
+    ${rail(`M62 ${Y.d} H1150 L1190 ${Y.c}`)}
+    ${rail(`M62 ${Y.d - 16} V${Y.d + 16}`)}
+    <rect class="box" x="935" y="18" width="22" height="214"/>
+    <text class="cap" transform="translate(951 125) rotate(-90)" text-anchor="middle">Schiebebühne</text>
+    <rect class="box" x="975" y="24" width="160" height="122"/>
+    ${cap(1055, 90, 'Lokschuppen')}
+    <rect class="box" x="92" y="${Y.c - 14}" width="78" height="28" rx="5"/>${cap(131, Y.c + 4, 'Tankstelle')}
+    <rect class="box" x="1025" y="${Y.d - 14}" width="100" height="28" rx="5"/>${cap(1075, Y.d + 4, 'Hilfszug')}
+    ${cap(10, Y.a + 4, '39W', 'start')}${cap(10, Y.b + 4, '40W', 'start')}${cap(10, Y.c - 8, '41', 'start')}${cap(10, Y.d + 4, '42', 'start')}
+    ${cap(62, Y.d + 34, 'Prellbock')}
+    ${nine('39W', Y.a)}${nine('40W', Y.b)}
+    ${planSlot('41W2', 420, Y.c, 110)}${planSlot('41W1', 560, Y.c, 110)}${planSlot('41Mitte', 975, Y.c, 110)}
+    ${planSlot('42W3', 100, Y.d, 100)}${planSlot('42W2', 215, Y.d, 100)}${planSlot('42W1', 330, Y.d, 100)}${planSlot('42Mitte', 750, Y.d, 110)}
+  </svg>`;
+  wrap.scrollLeft = left;
 }
 
 function renderItem(i) {
@@ -999,13 +1081,15 @@ document.addEventListener('click', e => {
   const pr = t.closest('[data-process]'); if (pr) return processReq(pr.dataset.process);
   const rj = t.closest('[data-reject]'); if (rj) return rejectReq(rj.dataset.reject);
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-tile]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-tile]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 
 $('#modal').addEventListener('click', e => {
   const m = $('#modal');
   if ((e.target === m && !m.dataset.sticky) || e.target.closest('[data-close]')) closeModal();
 });
 
+$('#btnTiles').onclick = () => setView('tiles');
+$('#btnPlan').onclick = () => setView('plan');
 $('#btnHandover').onclick = openHandover;
 $('#btnQr').onclick = openQr;
 $('#btnNew').onclick = () => { if (guardBook()) openBooking({}); };
