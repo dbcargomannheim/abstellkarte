@@ -128,9 +128,10 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
   .card{padding:12px}
   .stats{grid-template-columns:1fr 1fr;gap:8px}
   .top-row .menu .btn:last-child{grid-column:1/-1}
-  .track{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .tile{width:auto;min-width:0;max-width:none;min-height:104px}
-  .marker{grid-column:1/-1;min-height:0;min-width:0;padding:6px}
+  /* Jedes Gleis in einer Zeile, seitlich wischen */
+  .track{flex-wrap:nowrap;overflow-x:auto;gap:8px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .tile{flex:0 0 132px;width:132px;max-width:none;min-height:104px;scroll-snap-align:start}
+  .marker{flex:0 0 96px;min-height:104px;padding:6px;scroll-snap-align:start}
   .hint,.arrow{display:none}
   .form input:not([type=checkbox]),.form select,.form textarea{font-size:16px}
   #userArea .btn{width:100%}
@@ -273,12 +274,10 @@ import { getFirestore, collection, doc, query, where, orderBy, limit, onSnapshot
 
 /* ===== Konfiguration: hier die Werte aus den Firebase-Projekteinstellungen eintragen ===== */
 const firebaseConfig = {
-  apiKey: "AIzaSyAudsV0pWeaAkbLZCBVeH4ZHRDiThekEE8",
-  authDomain: "dbcargo-mannheim-abstellkarte.firebaseapp.com",
-  projectId: "dbcargo-mannheim-abstellkarte",
-  storageBucket: "dbcargo-mannheim-abstellkarte.firebasestorage.app",
-  messagingSenderId: "652345479173",
-  appId: "1:652345479173:web:01f326287b0127ed8a4c6c"
+  apiKey: 'HIER_EINTRAGEN',
+  authDomain: 'HIER_EINTRAGEN',
+  projectId: 'HIER_EINTRAGEN',
+  appId: 'HIER_EINTRAGEN'
 };
 // Diesen Benutzer in Firebase Authentication anlegen. Das Kennwort steht NICHT im Code.
 const DISPO_EMAIL = 'dispo@vtfz.example';
@@ -489,6 +488,7 @@ function details(v) {
 }
 
 function renderTracks() {
+  const scrolled = [...document.querySelectorAll('#tracks .track')].map(e => e.scrollLeft);
   $('#tracks').innerHTML = TRACKS.map(tr => {
     const tiles = tr.items.filter(i => i.t);
     const belegt = tiles.filter(i => tileOf(i.t).status !== 'frei').length;
@@ -500,6 +500,7 @@ function renderTracks() {
       <div class="track">${tr.items.map(renderItem).join('')}</div>
     </section>`;
   }).join('');
+  document.querySelectorAll('#tracks .track').forEach((e, i) => e.scrollLeft = scrolled[i] || 0);
   showTrack();
 }
 
