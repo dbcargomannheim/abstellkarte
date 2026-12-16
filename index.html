@@ -234,6 +234,12 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
         <input id="reqTfz" placeholder="123 456" inputmode="numeric">
         <label>Fahrleistung</label>
         <input id="reqFahr" placeholder="z. B. Lrf E3, Lrf RMIG, Lrf RLG, Lrf C">
+        <label>Tankstand</label>
+        <select id="reqTank"><option value="">unbekannt</option><option value="voll">voll</option><option value="halb">halb</option><option value="leer">leer</option></select>
+        <label class="check"><input type="checkbox" id="reqDefect"> Schaden</label>
+        <label class="check"><input type="checkbox" id="reqFrist"> Frist fällig</label>
+        <label>Bemerkung (optional)</label>
+        <textarea id="reqNote" rows="2" maxlength="150"></textarea>
       </div>
       <div style="margin-top:12px"><button class="btn primary" id="btnReqAbstell">Abstellanfrage senden</button></div>
 
@@ -274,12 +280,12 @@ import { getFirestore, collection, doc, query, where, orderBy, limit, onSnapshot
 
 /* ===== Konfiguration: hier die Werte aus den Firebase-Projekteinstellungen eintragen ===== */
 const firebaseConfig = {
-  apiKey: "AIzaSyAudsV0pWeaAkbLZCBVeH4ZHRDiThekEE8",
-  authDomain: "dbcargo-mannheim-abstellkarte.firebaseapp.com",
-  projectId: "dbcargo-mannheim-abstellkarte",
-  storageBucket: "dbcargo-mannheim-abstellkarte.firebasestorage.app",
-  messagingSenderId: "652345479173",
-  appId: "1:652345479173:web:01f326287b0127ed8a4c6c"
+  apiKey: 'AIzaSyAudsV0pWeaAkbLZCBVeH4ZHRDiThekEE8',
+  authDomain: 'dbcargo-mannheim-abstellkarte.firebaseapp.com',
+  projectId: 'dbcargo-mannheim-abstellkarte',
+  storageBucket: 'dbcargo-mannheim-abstellkarte.firebasestorage.app',
+  messagingSenderId: '652345479173',
+  appId: '1:652345479173:web:01f326287b0127ed8a4c6c'
 };
 // Diesen Benutzer in Firebase Authentication anlegen. Das Kennwort steht NICHT im Code.
 const DISPO_EMAIL = 'dispo@vtfz.example';
@@ -333,7 +339,13 @@ let statusDoc = null, ownReqs = [], allReqs = [], stopDispo = null;
 
 function isDispo() { return !!SID && !!authD && !!authD.currentUser && !!S.dispo && S.dispo.sid === SID; }
 function isLocked() { return !!S.dispo && !isDispo(); }
+function ready() {
+  if (authU) return true;
+  toast('Firebase ist noch nicht eingerichtet: firebaseConfig in der index.html eintragen.');
+  return false;
+}
 function guardBook() {
+  if (!ready()) return false;
   if (!isLocked()) return true;
   toast('Disposition ist besetzt – bitte über eine Anfrage gehen.');
   return false;
@@ -633,7 +645,8 @@ function renderInbox() {
 function reqCard(r, t) {
   const ab = r.type === 'abstellen';
   const title = ab ? `Abstellanfrage · Tfz ${esc(fmtTfz(r.tfz))}` : `Ausgabeanfrage · Schicht ${esc(r.schicht)}`;
-  const det = ab ? `Fahrleistung: ${esc(r.fahrleistung)}` : `Dienstbeginn: ${esc(r.dienstbeginn)}`;
+  const det = ab ? [`Fahrleistung: ${esc(r.fahrleistung)}`, r.tank ? TANK[r.tank] : 'Tank unbekannt',
+    r.defect ? '<b>Schaden</b>' : '', r.frist ? '<b>Frist fällig</b>' : '', r.note ? 'Bemerkung: ' + esc(r.note) : ''].filter(Boolean).join(' · ') : `Dienstbeginn: ${esc(r.dienstbeginn)}`;
   let ctrl = '';
   if (r.status === 'offen') {
     const mu = mutedUntil[r.id];
@@ -666,7 +679,8 @@ function openBooking({ slotId = null, otherId = null, request = null, art = 'reg
   let cur;
   if (eOther) cur = { art: 'andere', platz: '', gleis: eOther.gleis, status: eOther.status, tfz: eOther.tfz, dringend: eOther.dringend, bem: eOther.bemerkung };
   else if (eSlot) { const v = S.slots[eSlot]; cur = { art: 'regulaer', platz: eSlot, gleis: '', status: v.status, tfz: v.tfz, dringend: v.dringend, bem: v.bem }; }
-  else cur = { art, platz: slotId || '', gleis: '', status: 'belegt', tfz: request ? request.tfz : '', dringend: false, bem: request && request.fahrleistung ? 'Fahrleistung: ' + request.fahrleistung : '' };
+  else cur = { art, platz: slotId || '', gleis: '', status: 'belegt', tfz: request ? request.tfz : '', dringend: false,
+    bem: request ? [request.fahrleistung ? 'Fahrleistung: ' + request.fahrleistung : '', request.note || ''].filter(Boolean).join(' · ').slice(0, 200) : '' };
 
   const platzOpts = '<option value="">– bitte wählen –</option>' + ALL
     .filter(a => tileOf(a.id).status === 'frei' || a.id === cur.platz)
@@ -696,10 +710,10 @@ function openBooking({ slotId = null, otherId = null, request = null, art = 'reg
       <label>Dein Kürzel</label>
       <input name="by" maxlength="12" value="${esc(myShort())}" placeholder="z. B. AB">
       <label>Tankstand</label>
-      <select name="tank">${[['', 'unbekannt'], ['voll', 'voll'], ['halb', 'halb'], ['leer', 'leer']].map(([v, t]) => `<option value="${v}" ${v === (old && old.tank || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select name="tank">${[['', 'unbekannt'], ['voll', 'voll'], ['halb', 'halb'], ['leer', 'leer']].map(([v, t]) => `<option value="${v}" ${v === ((old || request || {}).tank || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label class="check"><input type="checkbox" name="dringend" ${cur.dringend ? 'checked' : ''}> dringend</label>
-      <label class="check"><input type="checkbox" name="defect" ${old && old.defect ? 'checked' : ''}> Schaden</label>
-      <label class="check"><input type="checkbox" name="frist" ${old && old.frist ? 'checked' : ''}> Frist fällig</label>
+      <label class="check"><input type="checkbox" name="defect" ${(old || request || {}).defect ? 'checked' : ''}> Schaden</label>
+      <label class="check"><input type="checkbox" name="frist" ${(old || request || {}).frist ? 'checked' : ''}> Frist fällig</label>
       <label>Bemerkung (optional)</label>
       <textarea name="bem" rows="2">${esc(cur.bem)}</textarea>
       ${request ? '<label>Zusatztext an Anfragenden (optional)</label><input name="zusatz">' : ''}
@@ -930,29 +944,51 @@ function showTrack() {
 }
 
 function openAusgabe(r) {
+  const parked = [
+    ...ALL.filter(a => tileOf(a.id).tfz).map(a => ({ v: tileOf(a.id), ort: `Gleis ${a.gleis} · ${a.id}` })),
+    ...S.others.filter(o => o.tfz).map(o => ({ v: o, ort: 'Gleis ' + o.gleis }))
+  ].filter(p => p.v.status === 'belegt' || p.v.status === 'reserviert');
+  const info = v => [v.tank ? TANK[v.tank] : '', v.defect ? 'Schaden' : '', v.frist ? 'Frist fällig' : ''].filter(Boolean).join(', ');
   openModal(`
     <div class="dlg-head">
       <div><h3>Tfz-Ausgabe bestätigen</h3><div class="muted small">Schicht ${esc(r.schicht)} · Dienstbeginn ${esc(r.dienstbeginn)}</div></div>
       <button class="btn sm" data-close>✕</button>
     </div>
     <form id="auForm" class="form">
+      <label>Abgestellte Lok</label>
+      <select name="lok"><option value="">– von Hand eingeben –</option>${parked.map((p, i) =>
+        `<option value="${i}">Tfz ${esc(fmtTfz(p.v.tfz))} · ${esc(p.ort)}${info(p.v) ? ' · ' + info(p.v) : ''}</option>`).join('')}</select>
       <label>TFZ-Nummer (ausgegeben)</label>
       <input name="tfz" inputmode="numeric" placeholder="123 456">
+      <label>Stellplatz</label>
+      <input name="ort" maxlength="60" placeholder="z. B. Gleis 39W · 39W3">
       <label>Antworttext an Anfragenden</label>
-      <textarea name="txt" rows="2">Tfz zur Ausgabe bereitgestellt.</textarea>
+      <textarea name="txt" rows="2" maxlength="150">Tfz zur Ausgabe bereitgestellt.</textarea>
       <div class="actions">
         <button type="button" class="btn" data-close>Abbrechen</button>
         <button type="submit" class="btn primary">Senden</button>
       </div>
     </form>`, dlg => {
     const f = dlg.querySelector('#auForm');
-    f.tfz.addEventListener('input', () => fmtInput(f.tfz));
+    const pick = p => { f.ort.value = p ? p.ort : ''; };
+    f.lok.addEventListener('change', () => {
+      const p = parked[f.lok.value];
+      f.tfz.value = p ? fmtTfz(p.v.tfz) : ''; pick(p);
+    });
+    f.tfz.addEventListener('input', () => {
+      fmtInput(f.tfz);
+      // Steht die eingetippte Lok schon irgendwo, wird der Platz übernommen
+      const i = parked.findIndex(p => p.v.tfz === clean(f.tfz.value));
+      f.lok.value = i < 0 ? '' : String(i); if (i >= 0) pick(parked[i]);
+    });
     f.addEventListener('submit', e => {
       e.preventDefault();
       once(f.querySelector('[type=submit]'), async () => {
-        const d = clean(f.tfz.value);
+        const d = clean(f.tfz.value), ort = f.ort.value.trim();
         if (!/^\d{6}$/.test(d)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
-        const text = `Tfz ${fmtTfz(d)}: ${f.txt.value.trim() || 'zur Ausgabe bereitgestellt.'}`.slice(0, 300);
+        if (!ort) return toast('Bitte den Stellplatz angeben.');
+        const p = parked.find(p => p.v.tfz === d);
+        const text = `Tfz ${fmtTfz(d)} · Stellplatz: ${ort}${p && info(p.v) ? ' (' + info(p.v) + ')' : ''}. ${f.txt.value.trim()}`.trim().slice(0, 300);
         if (await run(() => answer(r.id, 'beantwortet', text))) { closeModal(); toast('Antwort gesendet'); }
       });
     });
@@ -1114,6 +1150,7 @@ $('#btnNight').onclick = () => {
 document.body.classList.toggle('dark', localStorage.getItem('vtfz-theme') === 'dark');
 
 $('#btnReset').onclick = () => {
+  if (!ready()) return;
   openModal(`
     <div class="dlg-head">
       <div><h3>Belegung zurücksetzen</h3><div class="muted small">Löscht alle Stellplätze und alle Abstellungen in anderen Gleisen.</div></div>
@@ -1150,6 +1187,7 @@ async function resetAll(pw) {
 }
 
 $('#btnDispo').onclick = async () => {
+  if (!ready()) return;
   if (isDispo()) {
     if (!confirm('Dispo wirklich abmelden?')) return;
     return logout();
@@ -1164,14 +1202,16 @@ $('#btnReqAbstell').onclick = () => once($('#btnReqAbstell'), async () => {
   const fl = $('#reqFahr').value.trim();
   if (!/^\d{6}$/.test(tfz)) return toast('TFZ-Nummer muss exakt 6 Ziffern haben.');
   if (!fl) return toast('Bitte Fahrleistung angeben.');
-  if (!await run(() => sendRequest({ type: 'abstellen', tfz, fahrleistung: fl.slice(0, 100) }))) return;
-  $('#reqTfz').value = ''; $('#reqFahr').value = '';
+  if (!await run(() => sendRequest({ type: 'abstellen', tfz, fahrleistung: fl.slice(0, 100), tank: $('#reqTank').value,
+    note: $('#reqNote').value.trim().slice(0, 150), defect: $('#reqDefect').checked, frist: $('#reqFrist').checked }))) return;
+  $('#reqTfz').value = ''; $('#reqFahr').value = ''; $('#reqTank').value = ''; $('#reqNote').value = '';
+  $('#reqDefect').checked = false; $('#reqFrist').checked = false;
   toast('Abstellanfrage gesendet');
 });
 async function sendRequest(data) {
   if (!await ensureCode()) throw new Error('Ohne Buchungscode keine Anfrage.');
   return addDoc(collection(dbU, 'requests'), {
-    owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', ...data,
+    owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', tank: '', note: '', defect: false, frist: false, ...data,
     status: 'offen', answer: '', createdAt: serverTimestamp()
   });
 }

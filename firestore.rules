@@ -99,7 +99,8 @@ service cloud.firestore {
       allow read: if signedIn() && (isAdmin() || resource.data.owner == request.auth.uid);
       allow create: if signedIn() && dispoActive() && pinOk()
         && request.resource.data.keys().hasOnly(
-             ['owner','type','tfz','fahrleistung','schicht','dienstbeginn','status','answer','createdAt'])
+             ['owner','type','tfz','fahrleistung','schicht','dienstbeginn','status','answer','createdAt',
+              'tank','note','defect','frist'])
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.type in ['abstellen','ausgabe']
         && request.resource.data.status == 'offen'
@@ -108,6 +109,9 @@ service cloud.firestore {
         && request.resource.data.fahrleistung is string && request.resource.data.fahrleistung.size() <= 100
         && request.resource.data.schicht is string && request.resource.data.schicht.size() <= 100
         && request.resource.data.dienstbeginn is string && request.resource.data.dienstbeginn.size() <= 5
+        && request.resource.data.tank in ['','voll','halb','leer']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 150
+        && request.resource.data.defect is bool && request.resource.data.frist is bool
         && request.resource.data.createdAt == request.time;
       allow update: if
         (isAdmin() && resource.data.status == 'offen'
