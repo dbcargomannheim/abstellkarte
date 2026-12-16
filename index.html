@@ -69,6 +69,20 @@ main{max-width:1280px;margin:0 auto;padding:20px;display:grid;gap:16px}
 .conn{font-size:13px;color:#b91c1c}
 main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
 .tile,.other,.req,.hist li,.dialog{overflow-wrap:anywhere}
+.tmeta{font-size:11px;margin-top:4px;opacity:.85}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid currentColor}
+.tag.warn{background:#dc2626;border-color:#dc2626;color:#fff}
+.take{margin-top:8px;width:100%;padding:6px 4px}
+.hit{outline:3px solid var(--primary);outline-offset:2px}
+.qrgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center}
+.qrgrid svg{width:100%;height:auto;background:#fff}
+@media print{
+  body.print-qr>*:not(#modal){display:none!important}
+  body.print-qr #modal{position:static;display:block;background:none;padding:0}
+  body.print-qr .dialog{box-shadow:none;max-height:none;width:100%;background:#fff;color:#000}
+  body.print-qr .dialog button{display:none}
+}
 .st-abgewiesen{background:var(--ges-bg);color:var(--ges-tx)}
 /* Tablet: Plätze umbrechen statt seitlich scrollen */
 @media(max-width:1099px){
@@ -94,7 +108,7 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
   main{padding:10px;gap:12px}
   .card{padding:12px}
   .stats{grid-template-columns:1fr 1fr;gap:8px}
-  .top-row .btn{width:100%}
+  .top-row .menu .btn:last-child{grid-column:1/-1}
   .track{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .tile{width:auto;min-width:0;max-width:none;min-height:104px}
   .marker{grid-column:1/-1;min-height:0;min-width:0;padding:6px}
@@ -132,7 +146,11 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
   <div id="bookArea" style="display:grid;gap:16px">
     <section class="top-row">
       <h2>Gleisübersicht</h2>
-      <button class="btn primary" id="btnNew">+ Lok abstellen</button>
+      <div class="menu">
+        <button class="btn" id="btnHandover">Änderungen seit 16 Uhr</button>
+        <button class="btn" id="btnQr">QR-Codes</button>
+        <button class="btn primary" id="btnNew">+ Lok abstellen</button>
+      </div>
     </section>
 
     <section class="stats" id="stats"></section>
@@ -164,7 +182,7 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
       <div class="card-head">
         <div>
           <h3>Buchungshistorie</h3>
-          <div class="muted small">Die letzten 100 Ein- und Ausbuchungen</div>
+          <div class="muted small">Die letzten 200 Ein- und Ausbuchungen</div>
         </div>
       </div>
       <div id="history"></div>
@@ -227,12 +245,10 @@ import { getFirestore, collection, doc, query, where, orderBy, limit, onSnapshot
 
 /* ===== Konfiguration: hier die Werte aus den Firebase-Projekteinstellungen eintragen ===== */
 const firebaseConfig = {
-  apiKey: "AIzaSyAudsV0pWeaAkbLZCBVeH4ZHRDiThekEE8",
-  authDomain: "dbcargo-mannheim-abstellkarte.firebaseapp.com",
-  projectId: "dbcargo-mannheim-abstellkarte",
-  storageBucket: "dbcargo-mannheim-abstellkarte.firebasestorage.app",
-  messagingSenderId: "652345479173",
-  appId: "1:652345479173:web:01f326287b0127ed8a4c6c"
+  apiKey: 'HIER_EINTRAGEN',
+  authDomain: 'HIER_EINTRAGEN',
+  projectId: 'HIER_EINTRAGEN',
+  appId: 'HIER_EINTRAGEN'
 };
 // Diesen Benutzer in Firebase Authentication anlegen. Das Kennwort steht NICHT im Code.
 const DISPO_EMAIL = 'dispo@vtfz.example';
@@ -338,13 +354,14 @@ function listen() {
   onSnapshot(collection(dbU, 'places'), snap => {
     const slots = {}, others = [];
     snap.docs.forEach(d => {
-      const r = d.data();
-      const v = { id: d.id, gleis: r.track, status: r.status, tfz: r.tfz, dringend: r.urgent, bem: r.note, bemerkung: r.note };
+      const r = d.data({ serverTimestamps: 'estimate' });
+      const v = { id: d.id, gleis: r.track, status: r.status, tfz: r.tfz, dringend: r.urgent, bem: r.note, bemerkung: r.note,
+        by: r.by || '', since: millis(r.since), updated: millis(r.updatedAt), tank: r.tank || '', defect: !!r.defect, frist: !!r.frist };
       if (r.kind === 'regular') slots[d.id] = v; else others.push(v);
     });
     S.slots = slots; S.others = others; update();
   }, listenError);
-  onSnapshot(query(collection(dbU, 'history'), orderBy('at', 'desc'), limit(100)), snap => {
+  onSnapshot(query(collection(dbU, 'history'), orderBy('at', 'desc'), limit(200)), snap => {
     S.history = snap.docs.map(d => { const h = d.data({ serverTimestamps: 'estimate' }); return { ts: millis(h.at), text: h.text }; });
     update();
   }, listenError);
@@ -425,11 +442,27 @@ function renderStats() {
   ].map(([a, b, c]) => `<div class="stat"><div class="muted small">${a}</div><b>${b}</b><div class="muted small">${c}</div></div>`).join('');
 }
 
+const STALE_ENTRY = 24 * 60 * 60 * 1000;
+const isOld = v => !!v.updated && Date.now() - v.updated > STALE_ENTRY;
+const TANK = { voll: 'Tank voll', halb: 'Tank halb', leer: 'Tank leer' };
+function details(v) {
+  if (!v.updated) return '';
+  const t = v.since || v.updated;
+  const when = new Date(t).toDateString() === new Date().toDateString() ? hhmm(t) : dtStr(t);
+  const tags = [
+    v.tank ? `<span class="tag ${v.tank === 'leer' ? 'warn' : ''}">⛽ ${TANK[v.tank]}</span>` : '',
+    v.defect ? '<span class="tag warn">Schaden</span>' : '',
+    v.frist ? '<span class="tag warn">Frist fällig</span>' : '',
+    isOld(v) ? '<span class="tag warn">Bitte prüfen</span>' : ''
+  ].join('');
+  return `<div class="tmeta">seit ${when}${v.by ? ' · ' + esc(v.by) : ''}</div>${tags ? `<div class="tags">${tags}</div>` : ''}`;
+}
+
 function renderTracks() {
   $('#tracks').innerHTML = TRACKS.map(tr => {
     const tiles = tr.items.filter(i => i.t);
     const belegt = tiles.filter(i => tileOf(i.t).status !== 'frei').length;
-    return `<section class="card">
+    return `<section class="card" id="gleis-${tr.id}">
       <div class="card-head">
         <div><b>Gleis ${tr.id}</b> <span class="muted small">· ${tiles.length} Abstellplätze · ${esc(tr.hinweis)}</span></div>
         <div class="muted small">${belegt} / ${tiles.length} Plätze belegt</div>
@@ -437,6 +470,7 @@ function renderTracks() {
       <div class="track">${tr.items.map(renderItem).join('')}</div>
     </section>`;
   }).join('');
+  showTrack();
 }
 
 function renderItem(i) {
@@ -448,8 +482,8 @@ function renderItem(i) {
     <div class="tst">${STATUS_LABEL[tl.status].toUpperCase()}</div>
     <div class="ttfz">${tl.tfz ? esc(fmtTfz(tl.tfz)) : '-'}</div>
     ${tl.bem ? `<div class="tbem">${esc(tl.bem)}</div>` : ''}
-    <div class="hint">Klicken zum Bearbeiten</div>
-    <span class="arrow">↗</span>
+    ${details(tl)}
+    ${tl.tfz ? `<button class="btn sm take" data-take="${esc(i.t)}">Entnehmen</button>` : ''}
   </div>`;
 }
 
@@ -462,11 +496,12 @@ function renderOthers() {
         <div class="otfz">${o.tfz ? 'Tfz ' + esc(fmtTfz(o.tfz)) : 'Kein Tfz'}</div>
         <div class="small">Gleis ${esc(o.gleis)}</div>
         <div style="font-size:11px;font-weight:700">${STATUS_LABEL[o.status].toUpperCase()}</div>
+        ${details(o)}
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         ${o.bemerkung ? `<span class="small muted">${esc(o.bemerkung)}</span>` : ''}
         <button class="btn sm" data-edit-other="${esc(o.id)}">Bearbeiten</button>
-        <button class="btn sm" data-del-other="${esc(o.id)}">Löschen</button>
+        <button class="btn sm" data-take="${esc(o.id)}">${o.tfz ? 'Entnehmen' : 'Löschen'}</button>
       </div>
     </div>`).join('') : '<p class="muted small">Keine Abstellungen in anderen Gleisen.</p>';
 }
@@ -545,6 +580,7 @@ function openBooking({ slotId = null, otherId = null, request = null, art = 'reg
   const statusOpts = Object.keys(STATUS_LABEL).map(s => `<option value="${s}" ${s === cur.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('');
   const title = request ? 'Zuweisung' : isEdit ? 'Abstellung bearbeiten' : 'Lok abstellen';
 
+  const old = eSlot ? S.slots[eSlot] : eOther;
   openModal(`
     <div class="dlg-head">
       <div><h3>${title}</h3><div class="muted small">Stellplatz auswählen</div></div>
@@ -563,13 +599,20 @@ function openBooking({ slotId = null, otherId = null, request = null, art = 'reg
       <label>TFZ-Nummer</label>
       <input name="tfz" inputmode="numeric" placeholder="123 456" value="${esc(fmtTfz(cur.tfz))}">
       <div class="small muted">Exakt 6 Ziffern, Anzeige im Format XXX XXX.</div>
+      <label>Dein Kürzel</label>
+      <input name="by" maxlength="12" value="${esc(myShort())}" placeholder="z. B. AB">
+      <label>Tankstand</label>
+      <select name="tank">${[['', 'unbekannt'], ['voll', 'voll'], ['halb', 'halb'], ['leer', 'leer']].map(([v, t]) => `<option value="${v}" ${v === (old && old.tank || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label class="check"><input type="checkbox" name="dringend" ${cur.dringend ? 'checked' : ''}> dringend</label>
+      <label class="check"><input type="checkbox" name="defect" ${old && old.defect ? 'checked' : ''}> Schaden</label>
+      <label class="check"><input type="checkbox" name="frist" ${old && old.frist ? 'checked' : ''}> Frist fällig</label>
       <label>Bemerkung (optional)</label>
       <textarea name="bem" rows="2">${esc(cur.bem)}</textarea>
       ${request ? '<label>Zusatztext an Anfragenden (optional)</label><input name="zusatz">' : ''}
       <div class="actions">
         <button type="button" class="btn" data-close>Abbrechen</button>
         ${isEdit ? '<button type="button" class="btn danger" id="bkFree">Ausbuchen</button>' : ''}
+        ${old && isOld(old) ? '<button type="button" class="btn" id="bkConfirm">Stand stimmt</button>' : ''}
         <button type="submit" class="btn primary">Speichern</button>
       </div>
     </form>`, dlg => {
@@ -579,13 +622,17 @@ function openBooking({ slotId = null, otherId = null, request = null, art = 'reg
     f.art.addEventListener('change', toggle);
     f.tfz.addEventListener('input', () => fmtInput(f.tfz));
 
-    const old = eSlot ? S.slots[eSlot] : eOther;
     const oldId = old ? old.id : null;
 
     const freeBtn = dlg.querySelector('#bkFree');
-    if (freeBtn) freeBtn.addEventListener('click', () => once(freeBtn, async () => {
-      if (!guardBook() || !confirm('Abstellung wirklich ausbuchen?')) return;
-      if (await run(() => clearPlace(oldId))) { closeModal(); toast('Ausgebucht'); }
+    if (freeBtn) freeBtn.addEventListener('click', () => openTake(oldId));
+    const confirmBtn = dlg.querySelector('#bkConfirm');
+    if (confirmBtn) confirmBtn.addEventListener('click', () => once(confirmBtn, async () => {
+      const by = f.by.value.trim();
+      if (!by) return toast('Bitte dein Kürzel eingeben.');
+      if (!guardBook() || !await ensureCode()) return;
+      rememberShort(by);
+      if (await run(() => confirmPlace(oldId, by))) { closeModal(); toast('Stand bestätigt'); }
     }));
 
     f.addEventListener('submit', e => {
@@ -602,12 +649,16 @@ function openBooking({ slotId = null, otherId = null, request = null, art = 'reg
           slot: regular ? f.platz.value : null,
           track: regular ? gleisOf(f.platz.value) : f.gleis.value.trim().slice(0, 40),
           status, tfz: status === 'frei' ? '' : digits,
-          urgent: f.dringend.checked, note: f.bem.value.trim().slice(0, 200)
+          urgent: f.dringend.checked, note: f.bem.value.trim().slice(0, 200),
+          by: f.by.value.trim().slice(0, 12), tank: f.tank.value, defect: f.defect.checked, frist: f.frist.checked
         };
         if (!entry.track) return toast('Bitte Gleis eingeben.');
         if ((status === 'belegt' || status === 'reserviert') && !digits) return toast('Bitte TFZ-Nummer eingeben.');
         if (!regular && status === 'frei') return toast('In anderen Gleisen bitte „Ausbuchen“ statt Status Frei.');
+        if (!entry.by) return toast('Bitte dein Kürzel eingeben.');
         const extra = f.zusatz ? f.zusatz.value.trim().slice(0, 100) : '';
+        if (!await ensureCode()) return;
+        rememberShort(entry.by);
         if (await run(() => savePlace(oldId, entry, request, extra))) { closeModal(); toast('Gespeichert'); }
       });
     });
@@ -645,14 +696,16 @@ function savePlace(oldId, e, request, extra) {
     if (oldRef && oldId !== id) tx.delete(oldRef);
     if (old && old.tfz && old.tfz !== e.tfz) tx.delete(doc(db, 'tfz', old.tfz));
     // Ein freier Platz ohne Bemerkung braucht keinen Eintrag
-    if (e.status === 'frei' && !e.note && !e.urgent) tx.delete(ref);
-    else tx.set(ref, { kind: e.kind, track: e.track, status: e.status, tfz: e.tfz, urgent: e.urgent, note: e.note, updatedAt: serverTimestamp() });
+    if (e.status === 'frei' && !e.note && !e.urgent && !e.defect && !e.frist) tx.delete(ref);
+    else tx.set(ref, { kind: e.kind, track: e.track, status: e.status, tfz: e.tfz, urgent: e.urgent, note: e.note,
+      by: e.by, tank: e.tank, defect: e.defect, frist: e.frist,
+      since: old && old.tfz === e.tfz && old.since ? old.since : serverTimestamp(), updatedAt: serverTimestamp() });
     if (e.tfz) tx.set(doc(db, 'tfz', e.tfz), { place: id });
     const now = label(e.kind, e.track, id);
     const before = old ? label(old.kind, old.track, oldId) : null;
     addHistory(tx, db, before && before !== now
-      ? `${tfzName(e.tfz)} umgesetzt: ${before} → ${now}`
-      : `${tfzName(e.tfz)} · ${now} · ${STATUS_LABEL[e.status]}`);
+      ? `${tfzName(e.tfz)} umgesetzt: ${before} → ${now} · ${e.by}`
+      : `${tfzName(e.tfz)} · ${now} · ${STATUS_LABEL[e.status]} · ${e.by}`);
     if (request) tx.update(doc(db, 'requests', request.id), {
       status: 'beantwortet',
       answer: `${tfzName(e.tfz)} → ${now} (${STATUS_LABEL[e.status]})${extra ? '. ' + extra : ''}`
@@ -660,7 +713,7 @@ function savePlace(oldId, e, request, extra) {
   });
 }
 
-function clearPlace(id) {
+function clearPlace(id, by, zug) {
   const db = writeDb();
   return runTransaction(db, async tx => {
     const ref = doc(db, 'places', id);
@@ -669,8 +722,117 @@ function clearPlace(id) {
     const v = s.data();
     tx.delete(ref);
     if (v.tfz) tx.delete(doc(db, 'tfz', v.tfz));
-    addHistory(tx, db, `${v.tfz ? tfzName(v.tfz) : 'Eintrag'} ausgebucht · ${label(v.kind, v.track, id)}`);
+    addHistory(tx, db, `${v.tfz ? tfzName(v.tfz) : 'Eintrag'} entnommen · ${label(v.kind, v.track, id)} · ${by}${zug ? ' · Zug ' + zug : ''}`);
   });
+}
+function confirmPlace(id, by) {
+  const db = writeDb();
+  return runTransaction(db, async tx => {
+    const ref = doc(db, 'places', id);
+    const s = await tx.get(ref);
+    if (!s.exists()) throw new Error('Eintrag ist bereits ausgebucht.');
+    const v = s.data();
+    tx.set(ref, { tank: '', defect: false, frist: false, since: v.updatedAt, ...v, by, updatedAt: serverTimestamp() });
+    addHistory(tx, db, `${tfzName(v.tfz)} Stand bestätigt · ${label(v.kind, v.track, id)} · ${by}`);
+  });
+}
+
+/* ===== Entnehmen ===== */
+function myShort() {
+  if (isDispo()) return S.dispo.arbeitsplatz.slice(0, 12);
+  try { return localStorage.getItem('vtfz-short') || ''; } catch (e) { return ''; }
+}
+function rememberShort(v) { if (!isDispo()) try { localStorage.setItem('vtfz-short', v); } catch (e) {} }
+function openTake(id) {
+  if (!guardBook()) return;
+  const v = S.slots[id] || S.others.find(o => o.id === id);
+  if (!v) return;
+  openModal(`
+    <div class="dlg-head"><h3>${v.tfz ? 'Tfz ' + esc(fmtTfz(v.tfz)) + ' entnehmen' : 'Eintrag löschen'}</h3><button class="btn sm" data-close>✕</button></div>
+    <form id="tkForm" class="form">
+      <label>Dein Kürzel</label>
+      <input name="by" maxlength="12" value="${esc(myShort())}" placeholder="z. B. AB">
+      <label>Zugnummer (optional)</label>
+      <input name="zug" maxlength="12" inputmode="numeric">
+      <div class="actions">
+        <button type="button" class="btn" data-close>Abbrechen</button>
+        <button type="submit" class="btn primary">Bestätigen</button>
+      </div>
+    </form>`, dlg => {
+    const f = dlg.querySelector('#tkForm');
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      once(f.querySelector('[type=submit]'), async () => {
+        const by = f.by.value.trim(), zug = f.zug.value.trim();
+        if (!by) return toast('Bitte dein Kürzel eingeben.');
+        if (!guardBook() || !await ensureCode()) return;
+        rememberShort(by);
+        if (await run(() => clearPlace(id, by, zug))) { closeModal(); toast('Entnommen'); }
+      });
+    });
+  });
+}
+
+/* ===== Buchungscode (nur wenn in Firestore config/pin angelegt ist) ===== */
+const storedCode = () => { try { return localStorage.getItem('vtfz-code') || ''; } catch (e) { return ''; } };
+// Die Datenbank nimmt den Eintrag nur mit richtigem Code an
+async function proveCode(code) {
+  try {
+    await setDoc(doc(dbU, 'members', authU.currentUser.uid), { pin: code });
+    try { localStorage.setItem('vtfz-code', code); } catch (e) {}
+    return true;
+  } catch (e) {
+    if (String(e.code).includes('permission-denied')) return false;
+    throw e;
+  }
+}
+async function ensureCode() {
+  if (isDispo()) return true;
+  try { if (await proveCode(storedCode())) return true; } catch (e) { toast(errText(e)); return false; }
+  const code = prompt('Buchungscode eingeben:');
+  if (!code) return false;
+  try { if (await proveCode(code.trim())) return true; } catch (e) { toast(errText(e)); return false; }
+  toast('Buchungscode falsch.');
+  return false;
+}
+
+/* ===== Übergabe ===== */
+function openHandover() {
+  const from = new Date(); from.setHours(16, 0, 0, 0);
+  if (from > new Date()) from.setDate(from.getDate() - 1);
+  const list = S.history.filter(h => h.ts >= from.getTime());
+  openModal(`
+    <div class="dlg-head"><div><h3>Übergabe</h3><div class="muted small">Änderungen seit ${dtStr(from)} · ${list.length}</div></div><button class="btn sm" data-close>✕</button></div>
+    ${list.length ? `<ul class="hist">${list.map(h => `<li><span class="muted small">${dtStr(h.ts)}</span> ${esc(h.text)}</li>`).join('')}</ul>` : '<p class="muted">Keine Änderungen.</p>'}
+    ${S.history.length >= 200 && list.length === S.history.length ? '<p class="small muted">Nur die letzten 200 Einträge werden angezeigt.</p>' : ''}`);
+}
+
+/* ===== QR-Codes ===== */
+async function openQr() {
+  let qrcode;
+  try { qrcode = (await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm')).default; }
+  catch (e) { return toast('QR-Codes konnten nicht geladen werden.'); }
+  const base = location.origin + location.pathname;
+  const items = TRACKS.map(tr => {
+    const q = qrcode(0, 'M'); q.addData(`${base}?gleis=${tr.id}`); q.make();
+    return `<div><h3>Gleis ${tr.id}</h3>${q.createSvgTag({ cellSize: 4, margin: 16, scalable: true })}<div class="small">Scannen zum Buchen</div></div>`;
+  }).join('');
+  openModal(`
+    <div class="dlg-head"><h3>QR-Codes für die Gleise</h3><button class="btn sm" data-close>✕</button></div>
+    <div class="qrgrid">${items}</div>
+    <div class="actions"><button class="btn primary" id="qrPrint">Drucken</button></div>`, dlg => {
+    dlg.querySelector('#qrPrint').onclick = () => { document.body.classList.add('print-qr'); window.print(); };
+  });
+}
+window.addEventListener('afterprint', () => document.body.classList.remove('print-qr'));
+
+// Aufruf über QR-Code: einmal zum Gleis springen
+let wantedTrack = new URLSearchParams(location.search).get('gleis'), shown = false;
+function showTrack() {
+  const el = wantedTrack && document.getElementById('gleis-' + wantedTrack);
+  if (!el) return;
+  el.classList.add('hit');
+  if (!shown) { shown = true; setTimeout(() => document.getElementById(el.id).scrollIntoView({ block: 'start' }), 300); }
 }
 
 function openAusgabe(r) {
@@ -779,13 +941,6 @@ function rejectReq(id) {
   });
 }
 
-async function delOther(id) {
-  if (!guardBook()) return;
-  const o = S.others.find(x => x.id === id);
-  if (!o || !confirm(`Abstellung Tfz ${fmtTfz(o.tfz) || '–'} aus Gleis ${o.gleis} löschen?`)) return;
-  if (await run(() => clearPlace(id))) toast('Gelöscht');
-}
-
 /* ===== Dispo-Anmeldung ===== */
 function openLogin() {
   openModal(`
@@ -835,9 +990,9 @@ function openLogin() {
 document.addEventListener('click', e => {
   ensureAudio();
   const t = e.target;
+  const tk = t.closest('[data-take]'); if (tk) return openTake(tk.dataset.take);
   const tile = t.closest('[data-tile]'); if (tile) return guardBook() && openBooking({ slotId: tile.dataset.tile });
   const eo = t.closest('[data-edit-other]'); if (eo) return openBooking({ otherId: eo.dataset.editOther });
-  const dl = t.closest('[data-del-other]'); if (dl) return delOther(dl.dataset.delOther);
   const mu = t.closest('[data-mute]'); if (mu) return muteReq(mu.dataset.mute);
   const pr = t.closest('[data-process]'); if (pr) return processReq(pr.dataset.process);
   const rj = t.closest('[data-reject]'); if (rj) return rejectReq(rj.dataset.reject);
@@ -849,6 +1004,8 @@ $('#modal').addEventListener('click', e => {
   if ((e.target === m && !m.dataset.sticky) || e.target.closest('[data-close]')) closeModal();
 });
 
+$('#btnHandover').onclick = openHandover;
+$('#btnQr').onclick = openQr;
 $('#btnNew').onclick = () => { if (guardBook()) openBooking({}); };
 $('#btnOther').onclick = () => { if (guardBook()) openBooking({ art: 'andere' }); };
 
@@ -915,7 +1072,8 @@ $('#btnReqAbstell').onclick = () => once($('#btnReqAbstell'), async () => {
   $('#reqTfz').value = ''; $('#reqFahr').value = '';
   toast('Abstellanfrage gesendet');
 });
-function sendRequest(data) {
+async function sendRequest(data) {
+  if (!await ensureCode()) throw new Error('Ohne Buchungscode keine Anfrage.');
   return addDoc(collection(dbU, 'requests'), {
     owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', ...data,
     status: 'offen', answer: '', createdAt: serverTimestamp()
@@ -931,6 +1089,7 @@ $('#btnReqAusgabe').onclick = () => once($('#btnReqAusgabe'), async () => {
   toast('Ausgabeanfrage gesendet');
 });
 
+setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 // Ablauf der Dispo-Anmeldung auch ohne neue Daten bemerken
 setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 30000);
 init().catch(e => setConn('Start fehlgeschlagen: ' + errText(e)));

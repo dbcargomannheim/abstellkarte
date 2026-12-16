@@ -13,7 +13,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/status/dispo).data.lastSeen > request.time - duration.value(10, 'm')
         && get(/databases/$(database)/documents/status/dispo).data.since > request.time - duration.value(12, 'h');
     }
-    function canWrite() { return signedIn() && (!dispoActive() || isAdmin()); }
+    // Buchungscode: nur nötig, wenn das Dokument config/pin angelegt wurde
+    function pinSet() { return exists(/databases/$(database)/documents/config/pin); }
+    function codeMatches(code) {
+      return !pinSet() || code == get(/databases/$(database)/documents/config/pin).data.code;
+    }
+    function pinOk() {
+      return !pinSet() || (exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && codeMatches(get(/databases/$(database)/documents/members/$(request.auth.uid)).data.pin));
+    }
+    function canWrite() { return signedIn() && (isAdmin() || (!dispoActive() && pinOk())); }
     // Die TFZ-Sperre zeigt nach der Änderung nicht mehr auf diesen Platz
     function released(tfz, id) {
       return !existsAfter(/databases/$(database)/documents/tfz/$(tfz))
@@ -21,6 +30,12 @@ service cloud.firestore {
     }
 
     match /admins/{uid} { allow read, write: if false; }
+    match /config/{id} { allow read, write: if false; }
+    match /members/{uid} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pin']) && codeMatches(request.resource.data.pin);
+    }
 
     match /status/dispo {
       allow read: if signedIn();
@@ -30,7 +45,7 @@ service cloud.firestore {
     match /places/{id} {
       function valid() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['kind','track','status','tfz','urgent','note','updatedAt'])
+        return d.keys().hasOnly(['kind','track','status','tfz','urgent','note','updatedAt','by','since','tank','defect','frist'])
           && ((d.kind == 'regular' && id in ['39W9','39W8','39W7','39W6','39W5','39W4','39W3','39W2','39W1',
                 '40W9','40W8','40W7','40W6','40W5','40W4','40W3','40W2','40W1',
                 '41W2','41W1','41Mitte','42W3','42W2','42W1','42Mitte'])
@@ -42,6 +57,10 @@ service cloud.firestore {
           && (!(d.status in ['belegt','reserviert']) || d.tfz != '')
           && d.urgent is bool
           && d.note is string && d.note.size() <= 200
+          && d.by is string && d.by.size() > 0 && d.by.size() <= 12
+          && d.tank in ['','voll','halb','leer']
+          && d.defect is bool && d.frist is bool
+          && d.since is timestamp && d.since <= request.time
           && d.updatedAt == request.time;
       }
       allow read: if signedIn();
@@ -78,7 +97,7 @@ service cloud.firestore {
 
     match /requests/{id} {
       allow read: if signedIn() && (isAdmin() || resource.data.owner == request.auth.uid);
-      allow create: if signedIn() && dispoActive()
+      allow create: if signedIn() && dispoActive() && pinOk()
         && request.resource.data.keys().hasOnly(
              ['owner','type','tfz','fahrleistung','schicht','dienstbeginn','status','answer','createdAt'])
         && request.resource.data.owner == request.auth.uid
