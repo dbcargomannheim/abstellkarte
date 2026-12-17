@@ -1284,10 +1284,12 @@ $('#btnReqAbstell').onclick = () => once($('#btnReqAbstell'), async () => {
 });
 async function sendRequest(data) {
   if (!await ensureCode()) throw new Error('Ohne Buchungscode keine Anfrage.');
-  return addDoc(collection(dbU, 'requests'), {
+  const ref = await addDoc(collection(dbU, 'requests'), {
     owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', tank: '', note: '', defect: false, frist: false, ...data,
     status: 'offen', answer: '', createdAt: serverTimestamp()
   });
+  anfrageStarten();
+  return ref;
 }
 $('#btnReqAusgabe').onclick = () => once($('#btnReqAusgabe'), async () => {
   const schicht = $('#reqSchicht').value.trim();
@@ -1304,6 +1306,39 @@ setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 5000);
 renderLight(); 
 loadAlarm();
+  // ===== Hinweis: Anfrage offen, aber kein Dispo mehr aktiv =====
+let anfrageOffen = false;
+let dispoWarWaehrendAnfrage = false;
+let hinweisGezeigt = false;
+
+function pruefeAnfrageHinweis() {
+  if (!anfrageOffen) return;
+  if (S.dispo) {
+    dispoWarWaehrendAnfrage = true;
+    hinweisGezeigt = false;   // Dispo ist wieder da, Hinweis scharf schalten
+    return;
+  }
+  if (dispoWarWaehrendAnfrage && !hinweisGezeigt) {
+    hinweisGezeigt = true;
+    zeigeHinweis('Kein Dispo mehr angemeldet',
+      'Deine Anfrage ist noch offen, aber gerade bearbeitet sie kein Dispo.');
+  }
+}
+
+function anfrageStarten() {
+  anfrageOffen = true;
+  dispoWarWaehrendAnfrage = !!S.dispo;
+  hinweisGezeigt = false;
+}
+
+function anfrageBeenden() {
+  anfrageOffen = false;
+  dispoWarWaehrendAnfrage = false;
+  hinweisGezeigt = false;
+}
+
+setInterval(pruefeAnfrageHinweis, 5000);
+  
 init().catch(e => { console.error('Start fehlgeschlagen:', e); setConn('Start fehlgeschlagen: ' + errText(e)); });
 </script>
 </body>
