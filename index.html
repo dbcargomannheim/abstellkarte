@@ -331,7 +331,7 @@ function setConn(m) { $('#connMsg').textContent = m || ''; }
 /* ===== Verbindungsampel ===== */
 const LINK_NAMES = { auth: 'Anmeldung', status: 'Dispo-Status', places: 'Stellplätze', history: 'Historie', requests: 'Anfragen' };
 const link = {};
-function setLink(key, st, msg = '') { link[key] = { st, msg }; Light(); }
+function setLink(key, st, msg = '') { link[key] = { st, msg }; renderLight(); }
 function renderLight() {
   const el = document.getElementById('connLight');
   if (!el) return;
