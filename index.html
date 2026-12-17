@@ -694,7 +694,7 @@ function renderDispoArea() {
   $('#btnReqAbstell').disabled = !S.dispo;
   $('#btnReqAusgabe').disabled = !S.dispo;
   const mine = S.requests.slice(-5).reverse();
-  $('#myReqs').innerHTML = mine.map(r => `<div class="small" style="margin-top:6px">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)} · ${REQ_LABEL[r.status]}${r.answer ? '<br>' + esc(r.answer) : ''}</div>`).join('');
+    $('#myReqs').innerHTML = mine.map(r => `<div class="small" style="margin-top:6px">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)} · ${REQ_LABEL[r.status]}${r.answer ? '<br>' + esc(r.answer) : ''}</div>${zurueckziehBtn(r)}`).join('');
 }
 function zurueckziehBtn(r) {
   if (isDispo() || r.owner !== authU.currentUser.uid || r.status !== 'offen') return '';
@@ -1292,7 +1292,6 @@ async function sendRequest(data) {
     owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', tank: '', note: '', defect: false, frist: false, ...data,
     status: 'offen', answer: '', createdAt: serverTimestamp()
   });
-  anfrageStarten();
   return ref;
 }
 $('#btnReqAusgabe').onclick = () => once($('#btnReqAusgabe'), async () => {
@@ -1340,7 +1339,7 @@ async function anfrageZurueckziehen(requestId) {
 }
 
 // Ein einziger Listener für alle Rückzug-Buttons
-$('#inbox').addEventListener('click', async (e) => {
+$('#myReqs').addEventListener('click', async (e) => {
   const btn = e.target.closest('button.rueckzug');
   if (!btn) return;
   if (!confirm('Anfrage wirklich zurückziehen?')) return;
