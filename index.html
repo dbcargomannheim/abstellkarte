@@ -317,7 +317,7 @@ const TRACKS = [
 ];
 const ALL = TRACKS.flatMap(tr => tr.items.filter(i => i.t).map(i => ({ id: i.t, gleis: tr.id })));
 const STATUS_LABEL = { frei: 'Frei', belegt: 'Belegt', reserviert: 'Reserviert', gesperrt: 'Gesperrt' };
-const REQ_LABEL = { offen: 'Offen', beantwortet: 'Antwort liegt vor', abgewiesen: 'Abgewiesen', quittiert: 'Erledigt' };
+const REQ_LABEL = { offen: 'Offen', beantwortet: 'Antwort liegt vor', abgewiesen: 'Abgewiesen', quittiert: 'Erledigt', zurueckgezogen: 'Zurückgezogen' };
 /* ===== Hilfsfunktionen ===== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -619,27 +619,31 @@ function renderPlan() {
   const Y = { a: 50, b: 120, c: 210, d: 300 };
   const rail = d => `<path class="rail" d="${d}"/>`;
   const cap = (x, y, t, anchor = 'middle') => `<text class="cap" x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`;
-  const nine = (p, y) => Array.from({ length: 9 }, (_, i) => planSlot(p + (9 - i), 150 + i * 86, y, 80)).join('');
+  // Spalten West → Ost; zwischen 40W8 und 40W7 bleibt Platz für den Überweg
+  const colX = i => 150 + i * 84 + (i >= 2 ? 16 : 0);
+  const nine = (p, y) => Array.from({ length: 9 }, (_, i) => planSlot(p + (9 - i), colX(i), y, 78)).join('');
   const wrap = $('#planWrap'), left = wrap.scrollLeft;
   wrap.innerHTML = `<svg id="planSvg" viewBox="0 0 1225 350">
     ${rail(`M10 ${Y.c} H1215`)}
     ${rail(`M55 ${Y.c} L80 ${Y.a} H935`)}
     ${rail(`M108 ${Y.a} L135 ${Y.b} H935`)}
     ${rail(`M670 ${Y.c} L742 ${Y.d}`)}
-    ${rail(`M62 ${Y.d} H1215`)}
-    ${rail(`M62 ${Y.d - 16} V${Y.d + 16}`)}
+    ${rail(`M231 ${Y.d} H1215`)}
+    ${rail(`M231 ${Y.d - 16} V${Y.d + 16}`)}
+    <rect x="317" y="22" width="12" height="310" rx="2" fill="#facc15" stroke="#a16207" stroke-width="1"><title>Überweg</title></rect>
+    ${cap(323, 16, 'Überweg')}
     <rect class="box" x="935" y="18" width="22" height="214"/>
     <text class="cap" transform="translate(951 125) rotate(-90)" text-anchor="middle">Schiebebühne</text>
     <rect class="box" x="975" y="24" width="160" height="122"/>
     ${cap(1055, 90, 'Lokwerkstatt')}
-    <rect class="box" x="322" y="${Y.c - 14}" width="80" height="28" rx="5"/>${cap(362, Y.c + 4, 'Tankstelle')}
+    <rect class="box" x="334" y="${Y.c - 14}" width="78" height="28" rx="5"/>${cap(373, Y.c + 4, 'Tankstelle')}
     <rect class="box" x="1105" y="${Y.d - 14}" width="90" height="28" rx="5"/>${cap(1150, Y.d + 4, 'Hilfszug')}
-    ${cap(10, Y.a + 4, '39W', 'start')}${cap(10, Y.b + 4, '40W', 'start')}${cap(10, Y.c - 8, '41', 'start')}${cap(10, Y.d + 4, '42', 'start')}
-    ${cap(62, Y.d + 34, 'Prellbock')}
+    ${cap(10, Y.a + 4, '39W', 'start')}${cap(10, Y.b + 4, '40W', 'start')}${cap(10, Y.c - 8, '41', 'start')}${cap(200, Y.d + 4, '42', 'start')}
+    ${cap(231, Y.d + 34, 'Prellbock')}
     ${cap(10, 16, '◀ West', 'start')}${cap(1215, 16, 'Ost ▶', 'end')}
     ${nine('39W', Y.a)}${nine('40W', Y.b)}
-    ${planSlot('41W2', 752, Y.c, 80)}${planSlot('41W1', 838, Y.c, 80)}${planSlot('41Mitte', 975, Y.c, 110)}
-    ${planSlot('42W3', 100, Y.d, 100)}${planSlot('42W2', 215, Y.d, 100)}${planSlot('42W1', 330, Y.d, 100)}${planSlot('42Mitte', 975, Y.d, 110)}
+    ${planSlot('41W2', colX(7), Y.c, 78)}${planSlot('41W1', colX(8), Y.c, 78)}${planSlot('41Mitte', 975, Y.c, 110)}
+    ${planSlot('42W3', colX(1), Y.d, 78)}${planSlot('42W2', colX(2), Y.d, 78)}${planSlot('42W1', colX(3), Y.d, 78)}${planSlot('42Mitte', 975, Y.d, 110)}
   </svg>`;
   wrap.scrollLeft = left;
 }
@@ -698,7 +702,7 @@ function renderDispoArea() {
 }
 function zurueckziehBtn(r) {
   if (isDispo() || r.owner !== authU.currentUser.uid || r.status !== 'offen') return '';
-  return `<button class="rueckzug" data-id="${r.id}" style="margin:4px 0 12px">Anfrage zurückziehen</button>`;
+  return `<button class="btn sm rueckzug" data-id="${r.id}" style="margin:4px 0 12px">Anfrage zurückziehen</button>`;
 }
 
 function renderInbox() {
