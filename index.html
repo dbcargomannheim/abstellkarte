@@ -283,7 +283,7 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, initializeAuth, browserSessionPersistence, signInAnonymously, signInWithEmailAndPassword, signOut }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDocs, setDoc, updateDoc,
+import { getFirestore, initializeFirestore, disableNetwork, enableNetwork, collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDocs, setDoc, updateDoc,
   deleteDoc, addDoc, runTransaction, writeBatch, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -421,7 +421,7 @@ const linkOk = (key, snap) => setLink(key, snap.metadata.fromCache ? 'cache' : '
 const toReq = d => { const r = d.data({ serverTimestamps: 'estimate' }); return { ...r, id: d.id, createdAt: millis(r.createdAt) }; };
 
 function listen() {
-  onSnapshot(doc(dbU, 'status', 'dispo'), s => {
+  onSnapshot(doc(dbU, 'status', 'dispo'), { includeMetadataChanges: true }, s => {
     linkOk('status', s);
     if (!s.metadata.fromCache) statusSeen = true;
     statusDoc = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null;
@@ -449,6 +449,23 @@ function listen() {
   onSnapshot(query(collection(dbU, 'requests'), where('owner', '==', authU.currentUser.uid)),
     snap => { linkOk('requests', snap); ownReqs = snap.docs.map(toReq); update(); }, listenError('requests'));
 }
+
+// Nach Sperrbildschirm oder App-Wechsel die Verbindung sofort neu aufbauen,
+// statt zu warten, bis das Handy die alte als tot erkennt
+let hiddenAt = 0, reconnecting = false;
+async function reconnect() {
+  if (!dbU || reconnecting) return;
+  reconnecting = true;
+  try {
+    for (const db of [dbU, dbD]) { await disableNetwork(db); await enableNetwork(db); }
+  } catch (e) { console.error('Neu verbinden fehlgeschlagen:', e); }
+  reconnecting = false;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 5000) reconnect();
+});
+window.addEventListener('online', reconnect);
 
 /* ===== Dispo-Sitzung ===== */
 function startDispo() {
@@ -507,7 +524,10 @@ async function init() {
   const appD = initializeApp(firebaseConfig, 'dispo');
   authU = getAuth(appU);
   authD = initializeAuth(appD, { persistence: browserSessionPersistence });
-  dbU = getFirestore(appU); dbD = getFirestore(appD);
+  // Auf iPhone/iPad bleibt die Standardverbindung oft hängen, dort Long-Polling verwenden
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const openDb = app => apple ? initializeFirestore(app, { experimentalForceLongPolling: true }) : getFirestore(app);
+  dbU = openDb(appU); dbD = openDb(appD);
   try {
     await authU.authStateReady();
     if (!authU.currentUser) await signInAnonymously(authU);
@@ -1088,7 +1108,7 @@ function checkResponses() {
 
 /* ===== Disposition abgemeldet: offene Anfragen ===== */
 // Kurz warten, damit eine Übergabe oder ein Neuladen keinen Fehlalarm auslöst
-const GONE_MS = 15 * 1000;
+const GONE_MS = 3 * 1000;
 let statusSeen = false, goneSince = 0;
 const goneNoted = new Set();
 function checkDispoGone() {
@@ -1118,7 +1138,7 @@ function checkDispoGone() {
   beep();
   if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
 }
-setInterval(checkDispoGone, 3000);
+setInterval(checkDispoGone, 1000);
 
 /* ===== Ton ===== */
 let audioCtx = null, lastBeep = 0;
