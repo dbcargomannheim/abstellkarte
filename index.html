@@ -157,7 +157,6 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
     <img class="logo" src="icon-192.png" alt="">
     <div>
       <h1>V-Tfz Abstellung Mannheim Rbf</h1>
-        <div id="connLight" class="conn-light"></div>
       <div class="muted small">Betriebswerk · Digitale Gleisbelegung</div>
     </div>
   </div>
@@ -272,7 +271,7 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
       <div id="inbox"></div>
     </div>
   </section>
-
+  <div id="connLight" class="conn-light"></div>
   <div class="muted small">Stand: Daten aus Firebase · Impressum gemäß §5 DDG: Adrian Sold, DB Cargo AG / Riestenweg 17, Mannheim / E-Mail (Nur aus dem DB Intranet erreichbar): https://evi.app.db.de/persons/1246942</div>
 </main>
 
@@ -332,7 +331,7 @@ function setConn(m) { $('#connMsg').textContent = m || ''; }
 /* ===== Verbindungsampel ===== */
 const LINK_NAMES = { auth: 'Anmeldung', status: 'Dispo-Status', places: 'Stellplätze', history: 'Historie', requests: 'Anfragen' };
 const link = {};
-function setLink(key, st, msg = '') { link[key] = { st, msg }; renderLight(); }
+function setLink(key, st, msg = '') { link[key] = { st, msg }; Light(); }
 function renderLight() {
   const el = $('#connLight');
   if (!el) return;
@@ -1268,7 +1267,8 @@ $('#btnReqAusgabe').onclick = () => once($('#btnReqAusgabe'), async () => {
 setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 // Ablauf der Dispo-Anmeldung auch ohne neue Daten bemerken
 setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 30000);
-renderLight() init().catch(e => setConn('Start fehlgeschlagen: ' + errText(e)));
+renderLight() 
+init().catch(e => setConn('Start fehlgeschlagen: ' + errText(e)));
 </script>
 </body>
 </html>
