@@ -1060,16 +1060,25 @@ function ensureAudio() {
     if (audioCtx.state === 'suspended') audioCtx.resume();
   } catch (e) {}
 }
+let alarmBuf = null;
+async function loadAlarm() {
+  if (alarmBuf) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  try {
+    const res = await fetch('G3_08-Gong.wav');
+    if (!res.ok) throw new Error('G3_08-Gong.wav nicht gefunden: ' + res.status);
+    alarmBuf = await audioCtx.decodeAudioData(await res.arrayBuffer());
+  } catch (e) {
+    console.error('Ton konnte nicht geladen werden:', e);
+  }
+}
 function beep() {
-  if (!audioCtx || audioCtx.state !== 'running') return;
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = 'square'; o.frequency.value = 880;
-  const t0 = audioCtx.currentTime;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
-  o.connect(g).connect(audioCtx.destination);
-  o.start(); o.stop(t0 + 0.75);
+  if (!audioCtx || audioCtx.state !== 'running' || !alarmBuf) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = alarmBuf;
+  src.connect(audioCtx.destination);
+  src.start();
 }
 setInterval(() => {
   if (!isDispo()) return;
@@ -1269,6 +1278,7 @@ setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 // Ablauf der Dispo-Anmeldung auch ohne neue Daten bemerken
 setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 30000);
 renderLight(); 
+loadAlarm();
 init().catch(e => { console.error('Start fehlgeschlagen:', e); setConn('Start fehlgeschlagen: ' + errText(e)); });
 </script>
 </body>
