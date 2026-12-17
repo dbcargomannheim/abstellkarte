@@ -339,7 +339,7 @@ function renderLight() {
   const bad = Object.keys(LINK_NAMES).filter(k => st(k).st !== 'ok');
   const rot = !navigator.onLine || ['auth', 'places', 'status'].some(k => st(k).st === 'err');
   const lvl = rot ? 'rot' : bad.length ? 'gelb' : 'gruen';
-  const text = { rot: 'Keine Verbindung zu Firebase', gelb: 'Verbindung eingeschränkt', gruen: 'Verbindung ohne Probleme' }[lvl];
+  const text = { rot: 'Keine Verbindung zur Datenbank!', gelb: 'Verbindung eingeschränkt!', gruen: 'Verbindung zur Datenbank erfolgreich!' }[lvl];
   const det = navigator.onLine ? [] : ['Gerät offline'];
   bad.forEach(k => det.push(LINK_NAMES[k] + ': ' + (st(k).msg || (st(k).st === 'pending' ? 'verbindet …' : 'Fehler'))));
   el.className = 'conn-light ' + lvl;
