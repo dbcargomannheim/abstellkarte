@@ -333,7 +333,7 @@ const LINK_NAMES = { auth: 'Anmeldung', status: 'Dispo-Status', places: 'Stellpl
 const link = {};
 function setLink(key, st, msg = '') { link[key] = { st, msg }; Light(); }
 function renderLight() {
-  const el = $('#connLight');
+  const el = document.getElementById('connLight');
   if (!el) return;
   const st = k => link[k] || { st: 'pending' };
   const bad = Object.keys(LINK_NAMES).filter(k => st(k).st !== 'ok');
@@ -341,9 +341,10 @@ function renderLight() {
   const lvl = rot ? 'rot' : bad.length ? 'gelb' : 'gruen';
   const text = { rot: 'Keine Verbindung zu Firebase', gelb: 'Verbindung eingeschränkt', gruen: 'Verbindung ohne Probleme' }[lvl];
   const det = navigator.onLine ? [] : ['Gerät offline'];
-  bad.forEach(k => det.push(`${LINK_NAMES[k]}: ${st(k).msg || (st(k).st === 'pending' ? 'verbindet …' : 'Fehler')}`));
+  bad.forEach(k => det.push(LINK_NAMES[k] + ': ' + (st(k).msg || (st(k).st === 'pending' ? 'verbindet …' : 'Fehler'))));
   el.className = 'conn-light ' + lvl;
-  el.innerHTML = `<span class="light"></span><b>${text}</b>${det.length ? `<span class="small muted">${esc(det.join(' · '))}</span>` : ''}`;
+  el.innerHTML = '<span class="light"></span><b>' + text + '</b>' +
+    (det.length ? '<span class="small muted">' + esc(det.join(' · ')) + '</span>' : '');
 }
 window.addEventListener('online', renderLight);
 window.addEventListener('offline', renderLight);
