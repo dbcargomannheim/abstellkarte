@@ -280,8 +280,8 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
 <div id="toast"></div>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, initializeAuth, browserSessionPersistence, signInAnonymously, signInWithEmailAndPassword, signOut }
+import { ializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, ializeAuth, browserSessionPersistence, signInAnonymously, signInWithEmailAndPassword, signOut }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDocs, setDoc, updateDoc,
   deleteDoc, addDoc, runTransaction, writeBatch, serverTimestamp }
@@ -471,14 +471,14 @@ async function logout() {
   if (ok) { endDispo(); toast('Abgemeldet'); update(); }
 }
 
-async function init() {
+async function () {
   if (Object.values(firebaseConfig).some(v => v.startsWith('HIER'))) {
     setConn('Firebase ist noch nicht eingerichtet: bitte firebaseConfig in der index.html eintragen.');
     Object.keys(LINK_NAMES).forEach(k => setLink(k, 'err', 'Konfiguration fehlt'));
     return;
   }
-  const appU = initializeApp(firebaseConfig);
-  const appD = initializeApp(firebaseConfig, 'dispo');
+  const appU = ializeApp(firebaseConfig);
+  const appD = ializeApp(firebaseConfig, 'dispo');
   authU = getAuth(appU);
   authD = initializeAuth(appD, { persistence: browserSessionPersistence });
   dbU = getFirestore(appU); dbD = getFirestore(appD);
@@ -1269,7 +1269,7 @@ setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 // Ablauf der Dispo-Anmeldung auch ohne neue Daten bemerken
 setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 30000);
 renderLight() 
-init().catch(e => setConn('Start fehlgeschlagen: ' + errText(e)));
+init().catch(e => { console.error('Start fehlgeschlagen:', e); setConn('Start fehlgeschlagen: ' + errText(e)); });
 </script>
 </body>
 </html>
