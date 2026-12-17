@@ -7,10 +7,10 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
-    // Dispo besetzt: Lebenszeichen jünger als 10 Minuten, Anmeldung jünger als 12 Stunden
+    // Dispo besetzt: Lebenszeichen jünger als 3 Minuten, Anmeldung jünger als 12 Stunden
     function dispoActive() {
       return exists(/databases/$(database)/documents/status/dispo)
-        && get(/databases/$(database)/documents/status/dispo).data.lastSeen > request.time - duration.value(10, 'm')
+        && get(/databases/$(database)/documents/status/dispo).data.lastSeen > request.time - duration.value(3, 'm')
         && get(/databases/$(database)/documents/status/dispo).data.since > request.time - duration.value(12, 'h');
     }
     // Buchungscode: nur nötig, wenn das Dokument config/pin angelegt wurde

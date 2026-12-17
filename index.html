@@ -298,7 +298,9 @@ const firebaseConfig = {
 };
 // Diesen Benutzer in Firebase Authentication anlegen. Das Kennwort steht NICHT im Code.
 const DISPO_EMAIL = 'dispo@vtfz.example';
-const STALE_MS = 10 * 60 * 1000, MAX_MS = 12 * 60 * 60 * 1000, BEAT_MS = 60 * 1000;
+const STALE_MS = 3 * 60 * 1000, MAX_MS = 12 * 60 * 60 * 1000, BEAT_MS = 45 * 1000;
+// So lange bleibt die Dispo nach dem Schließen noch besetzt (damit Neuladen nicht abmeldet)
+const CLOSE_GRACE_MS = 30 * 1000;
 const MUTE_MS = 5 * 60 * 1000;
 
 /* ===== Gleisaufbau ===== */
@@ -454,12 +456,35 @@ function startDispo() {
   const beat = () => {
     if (statusDoc && Date.now() - millis(statusDoc.since) >= MAX_MS) return logout();
     updateDoc(doc(dbD, 'status', 'dispo'), { lastSeen: serverTimestamp() }).catch(() => {});
+    keepToken();
   };
+  beat(); // sofort, auch nach dem Neuladen der Seite
   const timer = setInterval(beat, BEAT_MS);
   const wake = () => { if (!document.hidden) beat(); };
   document.addEventListener('visibilitychange', wake);
   stopDispo = () => { stopReqs(); clearInterval(timer); document.removeEventListener('visibilitychange', wake); };
 }
+// Zugangstoken bereithalten: beim Schließen ist keine Zeit, erst eins zu holen
+let idToken = '';
+function keepToken() {
+  const u = authD.currentUser;
+  if (u && u.getIdToken) u.getIdToken().then(t => { idToken = t; }).catch(() => {});
+}
+// Browser oder Tab wird geschlossen, PC fährt herunter: Dispo nach 30 Sekunden freigeben
+window.addEventListener('pagehide', () => {
+  if (!isDispo() || !idToken) return;
+  const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/status/dispo`
+    + '?updateMask.fieldPaths=lastSeen&currentDocument.exists=true';
+  fetch(url, {
+    method: 'PATCH', keepalive: true,
+    headers: { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: { lastSeen: { timestampValue: new Date(Date.now() - STALE_MS + CLOSE_GRACE_MS).toISOString() } } })
+  }).catch(() => {});
+});
+// Zurück aus dem Seiten-Zwischenspeicher: Anmeldung wieder auffrischen
+window.addEventListener('pageshow', e => {
+  if (e.persisted && SID && stopDispo) updateDoc(doc(dbD, 'status', 'dispo'), { lastSeen: serverTimestamp() }).catch(() => {});
+});
 function endDispo() {
   if (stopDispo) stopDispo();
   stopDispo = null; SID = ''; allReqs = [];
@@ -1276,7 +1301,7 @@ $('#btnReqAusgabe').onclick = () => once($('#btnReqAusgabe'), async () => {
 
 setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 // Ablauf der Dispo-Anmeldung auch ohne neue Daten bemerken
-setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 30000);
+setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 5000);
 renderLight(); 
 loadAlarm();
 init().catch(e => { console.error('Start fehlgeschlagen:', e); setConn('Start fehlgeschlagen: ' + errText(e)); });
