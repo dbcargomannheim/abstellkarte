@@ -272,7 +272,7 @@ main,#bookArea,#tracks{grid-template-columns:minmax(0,1fr)}
     </div>
   </section>
   <div id="connLight" class="conn-light"></div>
-  <div class="muted small">Stand: Daten aus Firebase · Impressum gemäß §5 DDG: Adrian Sold, DB Cargo AG / Riestenweg 17, Mannheim / E-Mail (Nur aus dem DB Intranet erreichbar): <a href="https://evi.app.db.de/persons/1246942">https://evi.app.db.de/persons/1246942</a></div>
+  <div class="muted small">Version 2026-12-17.5 · Stand: Daten aus Firebase · Impressum gemäß §5 DDG: Adrian Sold, DB Cargo AG / Riestenweg 17, Mannheim / E-Mail (Nur aus dem DB Intranet erreichbar): <a href="https://evi.app.db.de/persons/1246942">https://evi.app.db.de/persons/1246942</a></div>
 </main>
 
 <div id="modal"></div>
@@ -412,6 +412,7 @@ function refreshDispo() {
 }
 function update() {
   refreshDispo();
+  setTimeout(checkDispoGone, GONE_MS + 100);
   S.requests = (isDispo() ? allReqs : ownReqs).slice().sort((a, b) => a.createdAt - b.createdAt);
   render();
 }
@@ -1108,7 +1109,7 @@ function checkResponses() {
 
 /* ===== Disposition abgemeldet: offene Anfragen ===== */
 // Kurz warten, damit eine Übergabe oder ein Neuladen keinen Fehlalarm auslöst
-const GONE_MS = 3 * 1000;
+var GONE_MS = 3 * 1000;
 let statusSeen = false, goneSince = 0;
 const goneNoted = new Set();
 function checkDispoGone() {
@@ -1139,6 +1140,9 @@ function checkDispoGone() {
   if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
 }
 setInterval(checkDispoGone, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDispoGone(); });
+window.addEventListener('focus', checkDispoGone);
+window.addEventListener('pageshow', checkDispoGone);
 
 /* ===== Ton ===== */
 let audioCtx = null, lastBeep = 0;
