@@ -696,13 +696,17 @@ function renderDispoArea() {
   const mine = S.requests.slice(-5).reverse();
   $('#myReqs').innerHTML = mine.map(r => `<div class="small" style="margin-top:6px">${r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabe Schicht ' + esc(r.schicht)} · ${REQ_LABEL[r.status]}${r.answer ? '<br>' + esc(r.answer) : ''}</div>`).join('');
 }
+function zurueckziehBtn(r) {
+  if (isDispo() || r.owner !== authU.currentUser.uid || r.status !== 'offen') return '';
+  return `<button class="rueckzug" data-id="${r.id}" style="margin:4px 0 12px">Anfrage zurückziehen</button>`;
+}
 
 function renderInbox() {
   const t = Date.now();
   const open = S.requests.filter(r => r.status === 'offen').sort((a, b) => a.createdAt - b.createdAt);
   const done = S.requests.filter(r => r.status !== 'offen').slice(-10).reverse();
   $('#inbox').innerHTML =
-    (open.length ? open.map(r => reqCard(r, t)).join('') : '<p class="muted small">Keine offenen Anfragen.</p>') +
+   (open.length ? open.map(r => reqCard(r, t) + zurueckziehBtn(r)).join('') : '<p class="muted small">Keine offenen Anfragen.</p>') +
     (done.length ? '<h4 style="margin:14px 0 8px">Zuletzt beantwortet</h4>' + done.map(r => reqCard(r, t)).join('') : '');
   $('#audioHint').hidden = !!audioCtx && audioCtx.state === 'running';
 }
@@ -1306,39 +1310,48 @@ setInterval(() => { if (!modalOpen()) render(); }, 5 * 60 * 1000);
 setInterval(() => { if (statusDoc && !!S.dispo !== (Date.now() - millis(statusDoc.lastSeen) < STALE_MS)) update(); }, 5000);
 renderLight(); 
 loadAlarm();
-  // ===== Hinweis: Anfrage offen, aber kein Dispo mehr aktiv =====
-let anfrageOffen = false;
-let dispoWarWaehrendAnfrage = false;
-let hinweisGezeigt = false;
-
-function pruefeAnfrageHinweis() {
-  if (!anfrageOffen) return;
-  if (S.dispo) {
-    dispoWarWaehrendAnfrage = true;
-    hinweisGezeigt = false;   // Dispo ist wieder da, Hinweis scharf schalten
-    return;
-  }
-  if (dispoWarWaehrendAnfrage && !hinweisGezeigt) {
-    hinweisGezeigt = true;
-    zeigeHinweis('Kein Dispo mehr angemeldet',
-      'Deine Anfrage ist noch offen, aber gerade bearbeitet sie kein Dispo.');
-  }
-}
-
-function anfrageStarten() {
-  anfrageOffen = true;
-  dispoWarWaehrendAnfrage = !!S.dispo;
-  hinweisGezeigt = false;
-}
-
-function anfrageBeenden() {
-  anfrageOffen = false;
-  dispoWarWaehrendAnfrage = false;
-  hinweisGezeigt = false;
-}
-
-setInterval(pruefeAnfrageHinweis, 5000);
   
+// Merker für den Lokführer-Client (wird später vom Grace-Block genutzt)
+let anfrageRef = null;
+let anfrageDispoGesehen = false;
+let graceTimer = null;
+
+async function anfrageZurueckziehen(requestId) {
+  const ref = doc(dbU, 'requests', requestId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('Anfrage existiert nicht mehr.');
+
+  const d = snap.data();
+  if (d.owner !== authU.currentUser.uid) throw new Error('Keine Berechtigung für diese Anfrage.');
+  if (d.status !== 'offen') throw new Error('Anfrage ist nicht mehr offen.');
+
+  await updateDoc(ref, {
+    status: 'zurueckgezogen',
+    zurueckgezogenAm: serverTimestamp()
+  });
+
+  // Lokale Merker aufräumen, damit kein Hinweis mehr kommt
+  if (anfrageRef && anfrageRef.id === requestId) {
+    anfrageRef = null;
+    anfrageDispoGesehen = false;
+    clearTimeout(graceTimer);
+    graceTimer = null;
+  }
+}
+
+// Ein einziger Listener für alle Rückzug-Buttons
+$('#inbox').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button.rueckzug');
+  if (!btn) return;
+  if (!confirm('Anfrage wirklich zurückziehen?')) return;
+  btn.disabled = true;
+  try {
+    await anfrageZurueckziehen(btn.dataset.id);
+  } catch (err) {
+    alert(err.message);
+    btn.disabled = false;
+  }
+});
 init().catch(e => { console.error('Start fehlgeschlagen:', e); setConn('Start fehlgeschlagen: ' + errText(e)); });
 </script>
 </body>
