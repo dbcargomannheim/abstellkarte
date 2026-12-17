@@ -423,6 +423,7 @@ const toReq = d => { const r = d.data({ serverTimestamps: 'estimate' }); return 
 function listen() {
   onSnapshot(doc(dbU, 'status', 'dispo'), s => {
     linkOk('status', s);
+    if (!s.metadata.fromCache) statusSeen = true;
     statusDoc = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null;
     setConn('');
     // Anmeldung wurde übernommen oder beendet
@@ -1085,6 +1086,40 @@ function checkResponses() {
   }, true);
 }
 
+/* ===== Disposition abgemeldet: offene Anfragen ===== */
+// Kurz warten, damit eine Übergabe oder ein Neuladen keinen Fehlalarm auslöst
+const GONE_MS = 15 * 1000;
+let statusSeen = false, goneSince = 0;
+const goneNoted = new Set();
+function checkDispoGone() {
+  const popup = $('#goneOk');
+  if (!statusSeen || S.dispo) {
+    goneSince = 0;
+    if (popup) closeModal(); // Disposition wieder besetzt
+    return;
+  }
+  if (!goneSince) goneSince = Date.now();
+  if (Date.now() - goneSince < GONE_MS || modalOpen()) return;
+  const open = ownReqs.filter(r => r.status === 'offen' && !goneNoted.has(r.id));
+  if (!open.length) return;
+  openModal(`
+    <h3>Disposition abgemeldet</h3>
+    <p><b>Bitte disponieren Sie sich selbst.</b> Stellplätze können Sie jetzt direkt in der App ein- und ausbuchen.</p>
+    <p class="muted small">Nicht mehr bearbeitet wird:<br>${open.map(r => r.type === 'abstellen' ? 'Abstellanfrage Tfz ' + esc(fmtTfz(r.tfz)) : 'Ausgabeanfrage Schicht ' + esc(r.schicht)).join('<br>')}</p>
+    <div class="actions"><button class="btn primary" id="goneOk">Verstanden</button></div>`, dlg => {
+    const b = dlg.querySelector('#goneOk');
+    b.onclick = () => once(b, async () => {
+      open.forEach(r => goneNoted.add(r.id));
+      closeModal();
+      // Anfragen schließen, damit die nächste Disposition keine veralteten sieht
+      for (const r of open) await run(() => updateDoc(doc(dbU, 'requests', r.id), { status: 'zurueckgezogen', zurueckgezogenAm: serverTimestamp() }));
+    });
+  }, true);
+  beep();
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+}
+setInterval(checkDispoGone, 3000);
+
 /* ===== Ton ===== */
 let audioCtx = null, lastBeep = 0;
 function ensureAudio() {
@@ -1291,6 +1326,7 @@ $('#btnReqAbstell').onclick = () => once($('#btnReqAbstell'), async () => {
   toast('Abstellanfrage gesendet');
 });
 async function sendRequest(data) {
+  ensureAudio(); // damit später ein Hinweiston möglich ist
   if (!await ensureCode()) throw new Error('Ohne Buchungscode keine Anfrage.');
   const ref = await addDoc(collection(dbU, 'requests'), {
     owner: authU.currentUser.uid, tfz: '', fahrleistung: '', schicht: '', dienstbeginn: '', tank: '', note: '', defect: false, frist: false, ...data,
