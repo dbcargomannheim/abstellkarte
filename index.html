@@ -552,7 +552,7 @@ function renderHeader() {
   pill.style.color = d ? '#1d4ed8' : 'var(--muted)';
   pill.textContent = d ? `Tfz Disposition besetzt · ${d.arbeitsplatz} · Tel. ${d.rufnummer}` : 'Tfz Disposition unbesetzt – freie Buchung';
   $('#btnDispo').textContent = isDispo() ? 'Dispo abmelden' : 'Dispo-Anmeldung';
-  $('#btnNight').textContent = document.body.classList.contains('dark') ? '☀️ Hellmodus' : '🌙 Nachtmodus';
+  $('#btnNight').textContent = document.body.classList.contains('dark') ? '☀️ Tagmodus' : '🌙 Nachtmodus';
   $('#dispoBadge').textContent = d ? 'Besetzt' : 'Unbesetzt';
   $('#btnReset').hidden = isLocked();
   $('#btnNight').setAttribute('aria-pressed', document.body.classList.contains('dark'));
